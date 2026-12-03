@@ -24,7 +24,3 @@ React, TypeScript, Vite, Tailwind CSS v4, React Router, Zustand e Supabase (Auth
 4. Depois dos jogos, lance as estatísticas da semana e feche a rodada.
 
 O **backup** em JSON (Rodadas > Backup e restauração) deve ser baixado de vez em quando.
-
-## Documentação das fases
-
-O passo a passo detalhado de cada fase de construção está em [`docs/historico-das-fases.md`](docs/historico-das-fases.md).
