@@ -6,4 +6,25 @@ import { fileURLToPath, URL } from 'node:url'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // Em desenvolvimento, imita os rewrites do vercel.json para fotos e logos
+  // (o prefixo mais longo vem primeiro)
+  server: {
+    proxy: {
+      '/headshots-lg': {
+        target: 'https://cdn.nba.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/headshots-lg\/(\d+)/, '/headshots/nba/latest/1040x760/$1.png'),
+      },
+      '/headshots': {
+        target: 'https://cdn.nba.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/headshots\/(\d+)/, '/headshots/nba/latest/260x190/$1.png'),
+      },
+      '/logos': {
+        target: 'https://cdn.nba.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/logos\/(\d+)/, '/logos/nba/$1/primary/L/logo.svg'),
+      },
+    },
+  },
 })

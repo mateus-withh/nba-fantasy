@@ -1,1 +1,8 @@
-{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
+{
+  "rewrites": [
+    { "source": "/headshots-lg/:id", "destination": "https://cdn.nba.com/headshots/nba/latest/1040x760/:id.png" },
+    { "source": "/headshots/:id", "destination": "https://cdn.nba.com/headshots/nba/latest/260x190/:id.png" },
+    { "source": "/logos/:id", "destination": "https://cdn.nba.com/logos/nba/:id/primary/L/logo.svg" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

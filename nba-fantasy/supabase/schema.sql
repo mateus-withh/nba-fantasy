@@ -57,4 +57,5 @@ select id, split_part(email, '@', 1) from auth.users
 on conflict (id) do nothing;
 
 -- Depois de criar os dois usuários, defina o admin (troque o e-mail):
-
+-- update public.profiles set role = 'admin'
+--   where id = (select id from auth.users where email = 'SEU_EMAIL_AQUI');

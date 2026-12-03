@@ -6,3 +6,99 @@ export interface Profile {
   role: Role
   created_at: string
 }
+
+export type Position = 'PG' | 'SG' | 'SF' | 'PF' | 'C'
+
+export interface Player {
+  id: string
+  name: string
+  nba_team: string
+  position: Position
+  price: number
+  nba_id: number | null
+  active: boolean
+  created_at: string
+}
+
+export type SlotKey = Position | 'SIXTH'
+
+export interface Wallet {
+  user_id: string
+  cash: number
+}
+
+export interface RosterSlot {
+  user_id: string
+  slot: SlotKey
+  player_id: string
+}
+
+export type BidStatus = 'open' | 'accepted' | 'rejected' | 'cancelled' | 'expired'
+
+export interface Bid {
+  id: string
+  bidder_id: string
+  owner_id: string
+  player_id: string
+  slot: SlotKey
+  amount: number
+  status: BidStatus
+  created_at: string
+  resolved_at: string | null
+}
+
+export interface Round {
+  id: string
+  number: number
+  starts_on: string
+  lock_at: string
+  status: 'scheduled' | 'closed'
+  closed_at: string | null
+  created_at: string
+}
+
+export interface RoundStat {
+  round_id: string
+  player_id: string
+  games: number
+  points: number
+  rebounds: number
+  assists: number
+  steals: number
+  blocks: number
+  turnovers: number
+  fantasy: number
+}
+
+export interface RoundScore {
+  round_id: string
+  user_id: string
+  slot: SlotKey
+  player_id: string
+  fantasy: number
+}
+
+export interface PriceChange {
+  id: string
+  player_id: string
+  round_id: string
+  old_price: number
+  new_price: number
+  round_avg: number
+  created_at: string
+}
+
+export interface ValuationSettings {
+  factor: number
+  weight_new: number
+  max_step: number
+}
+
+export interface TransactionRow {
+  id: string
+  user_id: string
+  type: 'buy' | 'sell' | 'bid_buy' | 'bid_sell'
+  player_id: string
+  amount: number
+  created_at: string
+}

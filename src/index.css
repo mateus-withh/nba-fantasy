@@ -1,26 +1,402 @@
 @import "tailwindcss";
 
 @theme {
-  --color-maple: #ebd6b3;
-  --color-key: #1e3a8a;
-  --color-ink: #1c1a17;
-  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: #0b1356;
+  --color-surface: #121c75;
+  --color-raised: #1e2b9a;
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-fg: #ffffff;
+  --color-muted: rgb(255 255 255 / 0.62);
+  --color-accent: #a9bbff;
+  --color-accent-ink: #0b1356;
+  --color-up: #6ee7b7;
+  --color-down: #ffa3a3;
+  --font-sans: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Poppins", system-ui, sans-serif;
 }
 
-.font-display {
-  font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  font-stretch: 75%;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+@layer base {
+  html {
+    color-scheme: dark;
+    background: #0a1150;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    color: #fff;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 50% 30%, #2a3fdc 0%, #1a2792 38%, #0e1666 72%, #0a1150 100%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.4px);
+    background-size: 14px 14px;
+    mask-image: radial-gradient(circle at 50% 50%, #000 20%, transparent 80%);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 20%, transparent 80%);
+  }
+  th {
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  summary {
+    cursor: pointer;
+  }
+  [role="alert"] {
+    color: var(--color-down);
+  }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.3rem 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(8 14 80 / 0.55);
+    color: #fff;
+    cursor: pointer;
+  }
 }
 
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-}
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 0.005em;
+    line-height: 1.05;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
 
-input:focus-visible,
-button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+  /* Painel de vidro com os dois cantos de cima cortados, como os cartões do carrossel */
+  .card {
+    background: rgb(8 14 80 / 0.5);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  /* Controles em pílula */
+  .input {
+    width: 100%;
+    padding: 0.6rem 1rem;
+    color: #fff;
+    background: rgb(8 14 80 / 0.55);
+    border: 0;
+    border-radius: 999px;
+    outline: none;
+    transition: background 0.25s, box-shadow 0.25s;
+  }
+  textarea.input {
+    border-radius: 16px;
+  }
+  .input::placeholder {
+    color: rgb(255 255 255 / 0.7);
+  }
+  .input:hover {
+    background: rgb(8 14 80 / 0.8);
+  }
+  .input:focus {
+    color: #0b1356;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.25);
+  }
+  .input:focus::placeholder {
+    color: rgb(11 19 86 / 0.55);
+  }
+  select.input {
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%);
+    background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  select.input option {
+    color: #0b1356;
+    background: #fff;
+  }
+
+  .btn,
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    transition: background 0.25s, color 0.25s;
+  }
+  .btn {
+    color: #0b1356;
+    background: #fff;
+  }
+  .btn:hover:not(:disabled) {
+    background: #dfe6ff;
+  }
+  .btn-ghost {
+    color: #fff;
+    background: rgb(8 14 80 / 0.55);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgb(8 14 80 / 0.85);
+  }
+  .btn:disabled,
+  .btn-ghost:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-sm {
+    padding: 0.4rem 0.95rem;
+    font-size: 0.6875rem;
+  }
+
+  .link {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .link:hover:not(:disabled) {
+    color: var(--color-accent);
+  }
+  .link:disabled {
+    opacity: 0.4;
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+
+  .chip {
+    padding: 0.4rem 1rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fff;
+    background: rgb(8 14 80 / 0.55);
+    border-radius: 999px;
+    transition: background 0.25s, color 0.25s;
+  }
+  .chip:hover {
+    background: rgb(8 14 80 / 0.85);
+  }
+  .chip[aria-pressed="true"] {
+    color: #0b1356;
+    background: #fff;
+  }
+
+  /* ---------- Carrossel de jogadores (do design do Matheus) ---------- */
+  .cv-stage {
+    position: relative;
+    height: 380px;
+    overflow: hidden;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+  }
+  .cv-stage.dragging {
+    cursor: grabbing;
+  }
+  .cv-card {
+    position: absolute;
+    left: 50%;
+    top: 54px;
+    width: 190px;
+    height: 290px;
+    margin-left: -95px;
+    transition: transform 0.65s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.5s ease, filter 0.5s ease;
+    will-change: transform, opacity;
+    cursor: pointer;
+  }
+  .cv-card:not(.is-active) {
+    filter: saturate(0.85) brightness(0.92);
+  }
+  .cv-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(120 140 255 / 0.3) 0%, rgb(40 60 200 / 0.28) 55%, rgb(12 20 100 / 0.5) 100%);
+    clip-path: polygon(0 7%, 9% 0, 91% 0, 100% 7%, 100% 100%, 0 100%);
+    border: 1px solid rgb(255 255 255 / 0.08);
+  }
+  .cv-card.is-active .cv-bg {
+    background: linear-gradient(180deg, rgb(150 168 255 / 0.38) 0%, rgb(50 72 225 / 0.34) 55%, rgb(12 20 100 / 0.55) 100%);
+  }
+  .cv-card.is-empty .cv-bg {
+    background: rgb(8 14 80 / 0.4);
+    border: 1px dashed rgb(255 255 255 / 0.35);
+  }
+  .cv-figure {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 125%;
+    clip-path: inset(-30px 0 0 0);
+    pointer-events: none;
+    overflow: visible;
+  }
+  .cv-figure img {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 178%;
+    max-width: none;
+    transform: translateX(-50%);
+    display: block;
+    -webkit-user-drag: none;
+  }
+  .cv-initials {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 54px;
+    font-weight: 800;
+    color: rgb(255 255 255 / 0.35);
+  }
+  .cv-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40%;
+    background: linear-gradient(180deg, transparent, rgb(8 14 80 / 0.85));
+    pointer-events: none;
+  }
+  .cv-badge {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #2b44ee;
+    font-weight: 700;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 10px rgb(5 10 70 / 0.45);
+    left: 50%;
+    bottom: 38px;
+    transform: translateX(-50%);
+    transition: all 0.55s cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+  .cv-card.is-active .cv-badge {
+    left: auto;
+    right: -22px;
+    bottom: auto;
+    top: 12px;
+    min-width: 54px;
+    height: 54px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 14px;
+    transform: none;
+    animation: cv-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  @keyframes cv-pop {
+    0% {
+      transform: scale(0.4);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  .cv-side {
+    position: absolute;
+    z-index: 2;
+    left: 6px;
+    right: 6px;
+    bottom: 10px;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  .cv-card.is-active .cv-side {
+    opacity: 0;
+  }
+  .cv-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 322px;
+    text-align: center;
+    pointer-events: none;
+    line-height: 1;
+  }
+  .cv-caption .first {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    animation: cv-rise 0.55s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+  .cv-caption .last {
+    display: block;
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    animation: cv-rise 0.55s cubic-bezier(0.22, 0.8, 0.24, 1) 0.05s both;
+  }
+  .cv-caption.long .last {
+    font-size: 28px;
+  }
+  @keyframes cv-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .cv-poslabel {
+    position: absolute;
+    z-index: 20;
+    left: calc(50% + 125px);
+    top: 120px;
+    writing-mode: vertical-rl;
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cv-card,
+    .cv-badge,
+    .cv-caption * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
 }

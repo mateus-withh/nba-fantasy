@@ -4,6 +4,14 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '@/store/auth'
 import Login from '@/pages/Login'
 import Dashboard from '@/pages/Dashboard'
+import Players from '@/pages/Players'
+import Roster from '@/pages/Roster'
+import Bids from '@/pages/Bids'
+import Rounds from '@/pages/Rounds'
+import RoundDetail from '@/pages/RoundDetail'
+import Ranking from '@/pages/Ranking'
+import History from '@/pages/History'
+import RealtimeSync from '@/components/RealtimeSync'
 
 function Protected({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth()
@@ -20,6 +28,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <RealtimeSync />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route
@@ -27,6 +36,62 @@ export default function App() {
           element={
             <Protected>
               <Dashboard />
+            </Protected>
+          }
+        />
+        <Route
+          path="/jogadores"
+          element={
+            <Protected>
+              <Players />
+            </Protected>
+          }
+        />
+        <Route
+          path="/elenco"
+          element={
+            <Protected>
+              <Roster />
+            </Protected>
+          }
+        />
+        <Route
+          path="/lances"
+          element={
+            <Protected>
+              <Bids />
+            </Protected>
+          }
+        />
+        <Route
+          path="/rodadas"
+          element={
+            <Protected>
+              <Rounds />
+            </Protected>
+          }
+        />
+        <Route
+          path="/rodadas/:id"
+          element={
+            <Protected>
+              <RoundDetail />
+            </Protected>
+          }
+        />
+        <Route
+          path="/ranking"
+          element={
+            <Protected>
+              <Ranking />
+            </Protected>
+          }
+        />
+        <Route
+          path="/historico"
+          element={
+            <Protected>
+              <History />
             </Protected>
           }
         />
