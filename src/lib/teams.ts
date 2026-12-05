@@ -48,5 +48,5 @@ export function teamInfo(abbr: string): TeamInfo | undefined {
 
 export function logoSources(abbr: string): string[] {
   const info = teamInfo(abbr)
-  return info ? [`/logos/${info.id}`, `https://cdn.nba.com/logos/nba/${info.id}/primary/L/logo.svg`] : []
+  return info ? [`/logos/${info.id}`, `https://cdn.nba.com/logos/nba/${info.id}/global/D/logo.svg`] : []
 }

@@ -11,6 +11,7 @@ import Rounds from '@/pages/Rounds'
 import RoundDetail from '@/pages/RoundDetail'
 import Ranking from '@/pages/Ranking'
 import History from '@/pages/History'
+import PlayerDetail from '@/pages/PlayerDetail'
 import RealtimeSync from '@/components/RealtimeSync'
 
 function Protected({ children }: { children: ReactNode }) {
@@ -92,6 +93,14 @@ export default function App() {
           element={
             <Protected>
               <History />
+            </Protected>
+          }
+        />
+        <Route
+          path="/jogadores/:id"
+          element={
+            <Protected>
+              <PlayerDetail />
             </Protected>
           }
         />

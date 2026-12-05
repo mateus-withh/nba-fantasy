@@ -123,7 +123,9 @@ export default function Dashboard() {
             <ul className="mt-3 border-t border-line">
               {rises.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 border-b border-line py-3">
-                  <span>{playerName(c.player_id)}</span>
+                  <Link to={`/jogadores/${c.player_id}`} className="hover:underline">
+                    {playerName(c.player_id)}
+                  </Link>
                   <span className="num text-sm">
                     <Delta value={c.new_price - c.old_price} />
                   </span>

@@ -23,7 +23,7 @@ export default defineConfig({
       '/logos': {
         target: 'https://cdn.nba.com',
         changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/logos\/(\d+)/, '/logos/nba/$1/primary/L/logo.svg'),
+        rewrite: (p) => p.replace(/^\/logos\/(\d+)/, '/logos/nba/$1/global/D/logo.svg'),
       },
     },
   },

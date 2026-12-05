@@ -128,6 +128,13 @@ export default function RosterView({ userId, editable, onError }: Props) {
           )}
         </div>
       )}
+      {player && (
+        <p className="mt-4 text-center text-sm">
+          <Link to={`/jogadores/${player.id}`} className="link">
+            Ver estatísticas por rodada
+          </Link>
+        </p>
+      )}
     </section>
   )
 }

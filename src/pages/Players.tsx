@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Lock, Search } from 'lucide-react'
 import Shell from '@/components/Shell'
 import PlayerForm from '@/components/PlayerForm'
@@ -264,7 +265,9 @@ export default function Players() {
                         <PlayerPhoto key={p.id} name={p.name} nbaId={p.nba_id} size={36} />
                         <div>
                           <div className="font-medium">
-                            {p.name}
+                            <Link to={`/jogadores/${p.id}`} className="hover:underline">
+                              {p.name}
+                            </Link>
                             {!p.active && <span className="ml-2 text-xs text-muted">inativo</span>}
                           </div>
                           <div className="text-xs text-muted">{p.nba_team}</div>
