@@ -102,3 +102,13 @@ export interface TransactionRow {
   amount: number
   created_at: string
 }
+
+export interface ScoringWeights {
+  position: Position
+  points: number
+  rebounds: number
+  assists: number
+  steals: number
+  blocks: number
+  turnovers: number
+}

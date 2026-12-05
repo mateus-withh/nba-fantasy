@@ -8,7 +8,7 @@ Fantasy de NBA para dois jogadores, no estilo Cartola: cada um monta um time fix
 - **Dinheiro**: cada jogador começa com 37.500 Hoops. Patrimônio = caixa + lances reservados + valor do elenco.
 - **Mercado**: jogador livre se compra direto; jogador que já tem dono só por lance, que o dono pode aceitar ou recusar. Um jogador tem um dono só.
 - **Rodadas**: semanais. No horário do primeiro jogo da semana o mercado fecha sozinho e os lances abertos expiram. O admin lança as estatísticas e fecha a rodada.
-- **Pontuação**: 1 por ponto, 1,25 por rebote, 1,5 por assistência, 2 por roubo, 2 por bloqueio e -0,5 por turnover.
+- **Pontuação**: pontos fantasy com pesos por posição (armadores valorizam mais as assistências e descontam menos os erros, alas valorizam os pontos, pivôs e alas-pivôs valorizam os rebotes). O admin ajusta os pesos em Rodadas.
 - **Valorização**: ao fechar a rodada, o preço de quem jogou é recalculado por uma média móvel de desempenho (parâmetros ajustáveis pelo admin).
 - **Ranking**: vale pelos pontos fantasy acumulados. O patrimônio é só poder de compra.
 

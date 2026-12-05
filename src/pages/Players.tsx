@@ -32,6 +32,10 @@ export default function Players() {
   const [q, setQ] = useState('')
   const [team, setTeam] = useState('')
   const [onlyFree, setOnlyFree] = useState(false)
+  const [canAfford, setCanAfford] = useState(false)
+  const [minPrice, setMinPrice] = useState('')
+  const [maxPrice, setMaxPrice] = useState('')
+  const [sort, setSort] = useState('name')
   const [editing, setEditing] = useState<Player | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -46,13 +50,39 @@ export default function Players() {
   const pool = active.filter((p) => !team || p.nba_team === team)
   const teamPlayers = active.filter((p) => p.nba_team === team)
   const teamFree = teamPlayers.filter((p) => !ownerOf.has(p.id)).length
-  const visible = players.filter(
-    (p) =>
-      (pos === 'ALL' || p.position === pos) &&
-      (!team || p.nba_team === team) &&
-      (!onlyFree || (p.active && !ownerOf.has(p.id))) &&
-      p.name.toLowerCase().includes(q.trim().toLowerCase()),
-  )
+  const cashNow = wallets.find((w) => w.user_id === me)?.cash ?? 0
+  const sorters: Record<string, (a: Player, b: Player) => number> = {
+    name: (a, b) => a.name.localeCompare(b.name, 'pt-BR'),
+    priceAsc: (a, b) => a.price - b.price,
+    priceDesc: (a, b) => b.price - a.price,
+    rise: (a, b) => (deltas.get(b.id) ?? 0) - (deltas.get(a.id) ?? 0),
+    fall: (a, b) => (deltas.get(a.id) ?? 0) - (deltas.get(b.id) ?? 0),
+  }
+  const visible = players
+    .filter(
+      (p) =>
+        (pos === 'ALL' || p.position === pos) &&
+        (!team || p.nba_team === team) &&
+        (!onlyFree || (p.active && !ownerOf.has(p.id))) &&
+        (!canAfford || p.price <= cashNow) &&
+        (minPrice === '' || p.price >= Number(minPrice)) &&
+        (maxPrice === '' || p.price <= Number(maxPrice)) &&
+        p.name.toLowerCase().includes(q.trim().toLowerCase()),
+    )
+    .sort(sorters[sort])
+  const filtering =
+    pos !== 'ALL' || team !== '' || onlyFree || canAfford || minPrice !== '' || maxPrice !== '' || q !== '' || sort !== 'name'
+
+  function clearFilters() {
+    setPos('ALL')
+    setTeam('')
+    setOnlyFree(false)
+    setCanAfford(false)
+    setMinPrice('')
+    setMaxPrice('')
+    setQ('')
+    setSort('name')
+  }
   const mySlots = new Set<SlotKey>([
     ...slots.filter((s) => s.user_id === me).map((s) => s.slot),
     ...bids.filter((b) => b.bidder_id === me && b.status === 'open').map((b) => b.slot),
@@ -147,6 +177,45 @@ export default function Players() {
               className="input w-56 pl-9"
             />
           </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <select aria-label="Ordenar por" className="input w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="name">Ordenar: nome</option>
+            <option value="priceAsc">Ordenar: menor preço</option>
+            <option value="priceDesc">Ordenar: maior preço</option>
+            <option value="rise">Ordenar: maior valorização</option>
+            <option value="fall">Ordenar: maior queda</option>
+          </select>
+          <input
+            type="number"
+            min={0}
+            step={100}
+            aria-label="Preço mínimo em Hoops"
+            placeholder="Preço mín."
+            className="input w-32"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+          />
+          <input
+            type="number"
+            min={0}
+            step={100}
+            aria-label="Preço máximo em Hoops"
+            placeholder="Preço máx."
+            className="input w-32"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+          />
+          <button className="chip" aria-pressed={canAfford} onClick={() => setCanAfford(!canAfford)}>
+            Posso pagar
+          </button>
+          {filtering && (
+            <button className="link text-sm" onClick={clearFilters}>
+              Limpar filtros
+            </button>
+          )}
+          <span className="ml-auto text-sm text-muted">{visible.length} jogadores</span>
         </div>
 
         {(error || actionError) && (
