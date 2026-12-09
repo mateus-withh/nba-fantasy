@@ -63,10 +63,21 @@ export default function RosterView({ userId, editable, onError }: Props) {
   }, [playerIds, rounds])
 
   const round = currentRound(rounds)
+  const roundId = round?.id
+  const owners = useRounds((s) => s.owners)
+  const loadOwners = useRounds((s) => s.loadOwners)
+  useEffect(() => {
+    if (roundId) void loadOwners(roundId)
+  }, [roundId, loadOwners])
+
   const insights = new Map<SlotKey, PlayerInsight>()
   for (const [slotKey, pid] of mine) {
     const p = byId.get(pid)
-    if (p) insights.set(slotKey, buildInsight(p, stats, rounds, round, games))
+    if (!p) continue
+    // Só os jogos em que esse usuário era dono na hora em que começaram
+    const own = owners.filter((o) => o.user_id === userId && o.player_id === pid)
+    const counted = { games: own.length, points: own.reduce((sum, o) => sum + o.fantasy, 0) }
+    insights.set(slotKey, buildInsight(p, stats, rounds, round, games, counted))
   }
 
   const items: CarouselItem[] = SLOTS.map((slot) => {

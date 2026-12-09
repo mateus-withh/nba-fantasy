@@ -5,7 +5,7 @@ import Delta from '@/components/Delta'
 import PlayerPhoto from '@/components/PlayerPhoto'
 import TeamLogo from '@/components/TeamLogo'
 import { hoops } from '@/lib/money'
-import { currentRound, playsIn, todayISO } from '@/lib/schedule'
+import { addDays, currentRound, playsIn, todayISO } from '@/lib/schedule'
 import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
@@ -13,22 +13,10 @@ import { useGames } from '@/store/games'
 import { usePlayers } from '@/store/players'
 import { usePrices } from '@/store/prices'
 import { useRoster } from '@/store/roster'
-import { isMarketOpen, useRounds } from '@/store/rounds'
+import { useRounds } from '@/store/rounds'
 
 const dec = (n: number, d = 2) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
 const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
-
-function countdown(iso: string) {
-  const ms = new Date(iso).getTime() - Date.now()
-  if (ms <= 0) return 'agora'
-  const mins = Math.floor(ms / 60000)
-  const d = Math.floor(mins / 1440)
-  const h = Math.floor((mins % 1440) / 60)
-  const m = mins % 60
-  if (d > 0) return `${d}d ${h}h`
-  if (h > 0) return `${h}h ${m}min`
-  return `${m}min`
-}
 
 function Side({
   name,
@@ -68,7 +56,7 @@ export default function Dashboard() {
   const bids = useBids((s) => s.bids)
   const changes = usePrices((s) => s.changes)
   const games = useGames((s) => s.games)
-  const { rounds, allScores, stats, loadAllScores, loadRound } = useRounds()
+  const { rounds, allScores, stats, owners, loadAllScores, loadRound } = useRounds()
 
   const round = currentRound(rounds)
   const roundId = round?.id
@@ -82,11 +70,9 @@ export default function Dashboard() {
     if (roundId) void loadRound(roundId)
   }, [roundId, loadRound])
 
-  const open = isMarketOpen(rounds)
   const today = todayISO()
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
   const ownerOf = useMemo(() => new Map(slots.map((s) => [s.player_id, s.user_id])), [slots])
-  const statOf = useMemo(() => new Map(stats.map((s) => [s.player_id, s])), [stats])
 
   const wealth = (uid: string) => {
     const cash = wallets.find((w) => w.user_id === uid)?.cash ?? 0
@@ -99,8 +85,8 @@ export default function Dashboard() {
     return cash + reserved + worth
   }
 
-  const partial = (uid: string) =>
-    slots.filter((s) => s.user_id === uid).reduce((sum, s) => sum + (statOf.get(s.player_id)?.fantasy ?? 0), 0)
+  // Só conta o jogo em que a pessoa era dona do jogador na hora em que ele começou
+  const partial = (uid: string) => owners.filter((o) => o.user_id === uid).reduce((sum, o) => sum + o.fantasy, 0)
 
   const sides = [...profiles]
     .sort((a, b) => Number(b.id === me) - Number(a.id === me))
@@ -167,9 +153,7 @@ export default function Dashboard() {
                 Rodada {round.number}
               </span>
               <span className="text-sm text-muted">
-                {open
-                  ? `Mercado fecha em ${countdown(round.lock_at)}`
-                  : 'Rodada em andamento. O mercado reabre quando ela fechar.'}
+                Mercado aberto · semana de {short(round.starts_on)} a {short(addDays(round.starts_on, 6))}
               </span>
             </>
           ) : (
@@ -273,7 +257,8 @@ export default function Dashboard() {
                     </li>
                   )
                 }
-                const st = statOf.get(player.id)
+                const own = owners.filter((o) => o.user_id === me && o.player_id === player.id)
+                const st = { games: own.length, fantasy: own.reduce((sum, o) => sum + o.fantasy, 0) }
                 const next = nextOf(player.nba_team)
                 const playsToday = next?.game_date === today
                 const opp = next ? (next.home === player.nba_team ? next.away : next.home) : null
@@ -298,9 +283,9 @@ export default function Dashboard() {
                       </p>
                     </div>
                     <div className="num text-right">
-                      <p className="font-bold">{dec(st?.fantasy ?? 0)}</p>
+                      <p className="font-bold">{dec(st.fantasy)}</p>
                       <p className="text-[11px] text-muted">
-                        {st?.games ?? 0} {(st?.games ?? 0) === 1 ? 'jogo' : 'jogos'}
+                        {st.games} {st.games === 1 ? 'jogo' : 'jogos'}
                       </p>
                     </div>
                   </li>

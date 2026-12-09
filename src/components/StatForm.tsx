@@ -4,32 +4,48 @@ import { usePlayers } from '@/store/players'
 import { useRounds } from '@/store/rounds'
 import { STAT_FIELDS } from '@/lib/importStats'
 import type { StatKey } from '@/lib/importStats'
+import { addDays, todayISO } from '@/lib/schedule'
 
-const zero = Object.fromEntries(STAT_FIELDS.map(([k]) => [k, 0])) as Record<StatKey, number>
+const FIELDS = STAT_FIELDS.filter(([k]) => k !== 'games')
+const zero = Object.fromEntries(FIELDS.map(([k]) => [k, 0])) as Record<StatKey, number>
 const field = 'input mt-1'
 
 export default function StatForm({ roundId }: { roundId: string }) {
   const players = usePlayers((s) => s.players)
-  const { stats, saveStats } = useRounds()
+  const round = useRounds((s) => s.rounds.find((r) => r.id === roundId))
+  const { owners, saveGames } = useRounds()
+  const first = round?.starts_on ?? ''
+  const last = round ? addDays(round.starts_on, 6) : ''
+  const [date, setDate] = useState(round && todayISO() >= first && todayISO() <= last ? todayISO() : first)
   const [playerId, setPlayerId] = useState('')
   const [vals, setVals] = useState<Record<StatKey, number>>(zero)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
 
   useEffect(() => {
-    const existing = stats.find((s) => s.player_id === playerId)
+    const existing = owners.find((o) => o.player_id === playerId && o.game_date === date)
     setVals(existing ? { ...zero, ...existing } : zero)
-  }, [playerId, stats])
+  }, [playerId, date, owners])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setDone(false)
     if (!playerId) return setError('Escolha o jogador.')
-    if (STAT_FIELDS.some(([k]) => !Number.isInteger(vals[k]) || vals[k] < 0)) {
+    if (!date || date < first || date > last) return setError('Escolha um dia dentro da rodada.')
+    if (FIELDS.some(([k]) => !Number.isInteger(vals[k]) || vals[k] < 0)) {
       return setError('Use números inteiros, zero ou maiores.')
     }
-    if (vals.games === 0) return setError('Informe quantos jogos o jogador fez na rodada.')
-    const err = await saveStats(roundId, [{ player_id: playerId, ...vals }])
+    const err = await saveGames(date, [
+      {
+        player_id: playerId,
+        points: vals.points,
+        rebounds: vals.rebounds,
+        assists: vals.assists,
+        steals: vals.steals,
+        blocks: vals.blocks,
+        turnovers: vals.turnovers,
+      },
+    ])
     if (err) return setError(err)
     setError(null)
     setDone(true)
@@ -50,8 +66,12 @@ export default function StatForm({ roundId }: { roundId: string }) {
             ))}
         </select>
       </label>
-      <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
-        {STAT_FIELDS.map(([k, label]) => (
+      <label className="block">
+        Dia do jogo
+        <input type="date" className={field} min={first} max={last} value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        {FIELDS.map(([k, label]) => (
           <label key={k}>
             {label}
             <input
@@ -65,14 +85,14 @@ export default function StatForm({ roundId }: { roundId: string }) {
         ))}
       </div>
       <button type="submit" className="btn">
-        Salvar estatísticas
+        Salvar jogo
       </button>
       {error && (
         <p role="alert" className="font-medium">
           {error}
         </p>
       )}
-      {done && <p className="font-medium">Estatísticas salvas.</p>}
+      {done && <p className="font-medium">Jogo salvo.</p>}
     </form>
   )
 }

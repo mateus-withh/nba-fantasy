@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom'
 import Shell from '@/components/Shell'
 import StatsImport from '@/components/StatsImport'
 import StatForm from '@/components/StatForm'
-import { fmtDate, fmtDateTime } from '@/pages/Rounds'
+import { fmtDate } from '@/pages/Rounds'
 import { useAuth } from '@/store/auth'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
@@ -13,14 +13,16 @@ import { roundStatus, useRounds } from '@/store/rounds'
 import { usePrices } from '@/store/prices'
 import Delta from '@/components/Delta'
 import { SLOTS, SLOT_LABEL } from '@/lib/slots'
+import type { SlotKey } from '@/types'
 import { hoops } from '@/lib/money'
+import { addDays } from '@/lib/schedule'
 
 const pts = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function RoundDetail() {
   const { id = '' } = useParams()
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
-  const { rounds, stats, scores, load, loadRound, closeRound, recalc } = useRounds()
+  const { rounds, stats, scores, owners, load, loadRound, closeRound, recalc, deleteDay } = useRounds()
   const { players, load: loadPlayers } = usePlayers()
   const { profiles, load: loadRoster } = useRoster()
   const changes = usePrices((s) => s.changes).filter((c) => c.round_id === id)
@@ -37,9 +39,21 @@ export default function RoundDetail() {
   if (!round) return <Shell><p className="p-8">Carregando rodada…</p></Shell>
 
   const playerOf = (pid: string) => players.find((p) => p.id === pid)
-  const locked = new Date(round.lock_at).getTime() <= Date.now()
   const closed = round.status === 'closed'
-  const scored = profiles.filter((p) => scores.some((s) => s.user_id === p.id))
+
+  // Rodada fechada: pontuação registrada. Em andamento: parcial calculada pelos jogos já lançados.
+  const live = new Map<string, { user_id: string; slot: SlotKey; player_id: string; fantasy: number; games: number }>()
+  for (const o of owners) {
+    if (!o.user_id || !o.slot) continue
+    const key = `${o.user_id}|${o.slot}|${o.player_id}`
+    const cur = live.get(key) ?? { user_id: o.user_id, slot: o.slot, player_id: o.player_id, fantasy: 0, games: 0 }
+    cur.fantasy += o.fantasy
+    cur.games += 1
+    live.set(key, cur)
+  }
+  const rows = closed ? scores : [...live.values()]
+  const scored = profiles.filter((p) => rows.some((s) => s.user_id === p.id))
+  const days = [...new Set(owners.map((o) => o.game_date))].sort()
   const sortedStats = [...stats].sort((a, b) => b.fantasy - a.fantasy)
 
   async function onClose() {
@@ -53,7 +67,7 @@ export default function RoundDetail() {
         <BackLink fallback="/rodadas" label="Rodadas" />
         <h1 className="mt-3 font-display text-5xl">Rodada {round.number}</h1>
         <p className="mt-2">
-          Semana de {fmtDate(round.starts_on)}, trava {fmtDateTime(round.lock_at)}, {roundStatus(round)}
+          Semana de {fmtDate(round.starts_on)} a {fmtDate(addDays(round.starts_on, 6))}, {roundStatus(round)}
         </p>
 
         {actionMsg && (
@@ -63,15 +77,20 @@ export default function RoundDetail() {
         )}
 
         <section className="mt-8">
-          <h2 className="font-display text-3xl">Pontuação</h2>
+          <h2 className="font-display text-3xl">{closed ? 'Pontuação' : 'Pontuação parcial'}</h2>
+          <p className="mt-1 text-sm text-muted">
+            Cada jogo vale para quem era dono do jogador na hora em que ele começou.
+          </p>
           {scored.length === 0 ? (
             <p className="mt-3 text-sm">
-              {closed ? 'Nenhum jogador escalado nessa rodada.' : 'A pontuação aparece quando a rodada for fechada.'}
+              {closed ? 'Ninguém pontuou nessa rodada.' : 'Ninguém pontuou ainda. Os pontos aparecem conforme os jogos são lançados.'}
             </p>
           ) : (
             <div className="mt-4 grid gap-10 md:grid-cols-2">
               {scored.map((u) => {
-                const mine = scores.filter((s) => s.user_id === u.id)
+                const mine = rows
+                  .filter((s) => s.user_id === u.id)
+                  .sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot) || b.fantasy - a.fantasy)
                 const total = mine.reduce((sum, s) => sum + s.fantasy, 0)
                 return (
                   <div key={u.id}>
@@ -79,19 +98,18 @@ export default function RoundDetail() {
                       {u.display_name}, {pts(total)} pts
                     </h3>
                     <ul className="mt-2 border-t border-line">
-                      {SLOTS.map((slot) => {
-                        const s = mine.find((m) => m.slot === slot)
-                        if (!s) return null
-                        return (
-                          <li key={slot} className="flex gap-4 border-b border-line py-2 text-sm">
-                            <span className="w-28 shrink-0 font-semibold">{SLOT_LABEL[slot]}</span>
-                            <span className="flex-1">
-                              <PlayerLink id={s.player_id} name={playerOf(s.player_id)?.name ?? 'Jogador'} />
+                      {mine.map((s) => (
+                        <li key={`${s.slot}|${s.player_id}`} className="flex gap-4 border-b border-line py-2 text-sm">
+                          <span className="w-28 shrink-0 font-semibold">{SLOT_LABEL[s.slot]}</span>
+                          <span className="flex-1">
+                            <PlayerLink id={s.player_id} name={playerOf(s.player_id)?.name ?? 'Jogador'} />
+                            <span className="ml-2 opacity-70">
+                              {s.games} {s.games === 1 ? 'jogo' : 'jogos'}
                             </span>
-                            <span className="num">{pts(s.fantasy)}</span>
-                          </li>
-                        )
-                      })}
+                          </span>
+                          <span className="num">{pts(s.fantasy)}</span>
+                        </li>
+                      ))}
                     </ul>
                   </div>
                 )
@@ -105,11 +123,7 @@ export default function RoundDetail() {
             <div className="flex flex-wrap items-center gap-4">
               <h2 className="font-semibold">Ferramentas do admin</h2>
               {!closed && (
-                <button
-                  onClick={() => void onClose()}
-                  disabled={!locked}
-                  className="btn"
-                >
+                <button onClick={() => void onClose()} className="btn">
                   Fechar rodada
                 </button>
               )}
@@ -121,16 +135,41 @@ export default function RoundDetail() {
                   Recalcular pontos
                 </button>
               )}
-              {!closed && !locked && <span className="text-sm">Dá para fechar depois do travamento.</span>}
             </div>
             <details>
-              <summary className="cursor-pointer font-semibold">Importar estatísticas em lote</summary>
+              <summary className="cursor-pointer font-semibold">Importar os jogos de um dia</summary>
               <StatsImport roundId={id} />
             </details>
             <details>
-              <summary className="cursor-pointer font-semibold">Lançar ou corrigir um jogador</summary>
+              <summary className="cursor-pointer font-semibold">Lançar ou corrigir um jogo</summary>
               <StatForm roundId={id} />
             </details>
+            {days.length > 0 && (
+              <details>
+                <summary className="cursor-pointer font-semibold">Dias lançados</summary>
+                <ul className="mt-3 text-sm">
+                  {days.map((d) => {
+                    const n = owners.filter((o) => o.game_date === d).length
+                    return (
+                      <li key={d} className="flex items-center gap-4 border-b border-line py-2">
+                        <span className="w-24 font-semibold">{fmtDate(d)}</span>
+                        <span className="flex-1">{n} {n === 1 ? 'jogo' : 'jogos'}</span>
+                        <button
+                          className="btn-ghost btn-sm"
+                          onClick={async () => {
+                            if (!window.confirm(`Apagar os ${n} jogos de ${fmtDate(d)}?`)) return
+                            setActionMsg(await deleteDay(id, d))
+                          }}
+                        >
+                          Apagar dia
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {closed && <p className="mt-2 text-sm">Depois de apagar ou corrigir jogos, use "Recalcular pontos".</p>}
+              </details>
+            )}
           </section>
         )}
 
@@ -159,6 +198,7 @@ export default function RoundDetail() {
 
         <section className="mt-10">
           <h2 className="font-display text-3xl">Estatísticas da semana</h2>
+          <p className="mt-1 text-sm text-muted">Totais de todos os jogadores, com ou sem dono.</p>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
+import { supabase } from '@/lib/supabase'
 import { parseSchedule, scheduleTemplate } from '@/lib/schedule'
 import { useGames } from '@/store/games'
 
@@ -10,6 +11,26 @@ export default function ScheduleImport() {
   const [errors, setErrors] = useState<string[]>([])
   const [done, setDone] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [tz, setTz] = useState('America/New_York')
+
+  useEffect(() => {
+    void supabase
+      .from('app_settings')
+      .select('tipoff_tz')
+      .eq('id', true)
+      .maybeSingle()
+      .then(({ data }) => data && setTz((data as { tipoff_tz: string }).tipoff_tz))
+  }, [])
+
+  async function changeTz(value: string) {
+    const prev = tz
+    setTz(value)
+    const { error } = await supabase.from('app_settings').update({ tipoff_tz: value }).eq('id', true)
+    if (error) {
+      setTz(prev)
+      setErrors(['Não foi possível salvar o fuso. Rode o fase13.sql no Supabase.'])
+    }
+  }
 
   function download() {
     const blob = new Blob([scheduleTemplate()], { type: 'text/csv;charset=utf-8' })
@@ -54,6 +75,17 @@ export default function ScheduleImport() {
           Cole uma linha por jogo: <code>data;mandante;visitante;horario</code>. A data pode ser 2026-12-10 ou
           10/12/2026, e o horário é opcional. Importar de novo um jogo que já existe só atualiza o horário.
         </p>
+        <label className="block">
+          Fuso dos horários do calendário
+          <select className="input mt-1" value={tz} onChange={(e) => void changeTz(e.target.value)}>
+            <option value="America/New_York">Costa Leste dos EUA (ET), como a NBA divulga</option>
+            <option value="America/Sao_Paulo">Horário de Brasília</option>
+          </select>
+          <span className="text-muted">
+            O horário de cada jogo é o limite da compra: quem compra o jogador depois que o jogo começa não leva os
+            pontos dele. Jogo sem horário vale até 12:00 do dia.
+          </span>
+        </label>
         <button type="button" onClick={download} className="link">
           Baixar modelo
         </button>

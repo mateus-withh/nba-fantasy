@@ -12,8 +12,8 @@ export interface PlayerInsight {
   player: Player
   avg: number | null // fantasy por jogo em todas as rodadas
   lastRoundAvg: number | null // fantasy por jogo na última rodada fechada em que jogou
-  roundGames: number // jogos já lançados na rodada atual
-  roundPoints: number // fantasy já lançado na rodada atual
+  roundGames: number // jogos da rodada atual que contaram para o dono
+  roundPoints: number // fantasy da rodada atual que contou para o dono
   schedule: Game[] // todos os jogos do time na semana da rodada
   remaining: Game[] // jogos da semana que ainda não aconteceram (hoje em diante)
   next: Game | null
@@ -29,6 +29,7 @@ export function buildInsight(
   rounds: Round[],
   round: Round | undefined,
   games: Game[],
+  counted?: { games: number; points: number },
 ): PlayerInsight {
   const mine = stats.filter((s) => s.player_id === player.id && s.games > 0)
   const totalGames = mine.reduce((sum, s) => sum + s.games, 0)
@@ -37,7 +38,6 @@ export function buildInsight(
   const closed = rounds.filter((r) => r.status === 'closed').sort((a, b) => b.number - a.number)
   const last = closed.map((r) => mine.find((s) => s.round_id === r.id)).find(Boolean)
 
-  const cur = round ? mine.find((s) => s.round_id === round.id) : undefined
   const week = weekOf(round)
   const schedule = week
     ? games.filter((g) => playsIn(g, player.nba_team) && g.game_date >= week.from && g.game_date <= week.to)
@@ -49,8 +49,8 @@ export function buildInsight(
     player,
     avg: totalGames ? totalFantasy / totalGames : null,
     lastRoundAvg: last ? last.fantasy / last.games : null,
-    roundGames: cur?.games ?? 0,
-    roundPoints: cur?.fantasy ?? 0,
+    roundGames: counted?.games ?? 0,
+    roundPoints: counted?.points ?? 0,
     schedule,
     remaining: schedule.filter((g) => g.game_date >= today),
     next: upcoming[0] ?? null,

@@ -177,7 +177,7 @@ export default function RosterInsights({ insights, deltas, round, hasCalendar }:
           })}
         </ul>
         <p className="mt-2 text-xs text-muted">
-          Média e última rodada são os pontos fantasy por jogo. "Na rodada" soma o que já foi lançado.
+          Média e última rodada são os pontos fantasy por jogo. "Na rodada" soma só os jogos que começaram com o jogador no elenco.
         </p>
       </section>
 

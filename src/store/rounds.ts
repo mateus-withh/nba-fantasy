@@ -3,29 +3,35 @@ import { supabase } from '@/lib/supabase'
 import { message } from '@/store/roster'
 import { usePlayers } from '@/store/players'
 import { usePrices } from '@/store/prices'
-import type { StatInput } from '@/lib/importStats'
-import type { Round, RoundScore, RoundStat } from '@/types'
+import type { GameStat } from '@/lib/importStats'
+import type { GameOwner, Round, RoundScore, RoundStat } from '@/types'
 
-export function isMarketOpen(rounds: Round[]) {
-  const now = Date.now()
-  return !rounds.some((r) => r.status !== 'closed' && new Date(r.lock_at).getTime() <= now)
+// O mercado fica aberto o tempo todo: cada jogo pontua para quem era dono na hora dele
+export function isMarketOpen(_rounds?: Round[]) {
+  return true
 }
 
 export function roundStatus(r: Round) {
-  if (r.status === 'closed') return 'Fechada'
-  return new Date(r.lock_at).getTime() <= Date.now() ? 'Em andamento' : 'Mercado aberto'
+  return r.status === 'closed' ? 'Fechada' : 'Em andamento'
 }
+
+const num = <T extends { fantasy: number }>(rows: T[] | null) => (rows ?? []).map((s) => ({ ...s, fantasy: Number(s.fantasy) }))
 
 interface RoundsState {
   rounds: Round[]
   stats: RoundStat[]
   scores: RoundScore[]
   allScores: RoundScore[]
+  owners: GameOwner[]
+  ownersRound: string | null
   load: () => Promise<void>
   loadRound: (id: string) => Promise<void>
+  loadOwners: (id: string) => Promise<void>
+  reloadOwners: () => Promise<void>
   loadAllScores: () => Promise<void>
-  createRound: (input: { number: number; starts_on: string; lock_at: string }) => Promise<string | null>
-  saveStats: (roundId: string, rows: StatInput[]) => Promise<string | null>
+  createRound: (input: { number: number; starts_on: string }) => Promise<string | null>
+  saveGames: (date: string, rows: GameStat[]) => Promise<string | null>
+  deleteDay: (roundId: string, date: string) => Promise<string | null>
   closeRound: (id: string) => Promise<string | null>
   recalc: (id: string) => Promise<string | null>
 }
@@ -37,6 +43,8 @@ export const useRounds = create<RoundsState>((set, get) => ({
   stats: [],
   scores: [],
   allScores: [],
+  owners: [],
+  ownersRound: null,
 
   load: async () => {
     const { data } = await supabase.from('rounds').select('*').order('number', { ascending: false })
@@ -47,29 +55,48 @@ export const useRounds = create<RoundsState>((set, get) => ({
     const [st, sc] = await Promise.all([
       supabase.from('round_stats').select('*').eq('round_id', id),
       supabase.from('round_scores').select('*').eq('round_id', id),
+      get().loadOwners(id),
     ])
-    set({
-      stats: ((st.data as RoundStat[] | null) ?? []).map((s) => ({ ...s, fantasy: Number(s.fantasy) })),
-      scores: ((sc.data as RoundScore[] | null) ?? []).map((s) => ({ ...s, fantasy: Number(s.fantasy) })),
-    })
+    set({ stats: num(st.data as RoundStat[] | null), scores: num(sc.data as RoundScore[] | null) })
+  },
+
+  loadOwners: async (id) => {
+    const { data } = await supabase.from('game_owners').select('*').eq('round_id', id)
+    set({ owners: num(data as GameOwner[] | null), ownersRound: id })
+  },
+
+  reloadOwners: async () => {
+    const id = get().ownersRound
+    if (id) await get().loadOwners(id)
   },
 
   loadAllScores: async () => {
     const { data } = await supabase.from('round_scores').select('*')
-    set({ allScores: ((data as RoundScore[] | null) ?? []).map((s) => ({ ...s, fantasy: Number(s.fantasy) })) })
+    set({ allScores: num(data as RoundScore[] | null) })
   },
 
   createRound: async (input) => {
-    const { error } = await supabase.from('rounds').insert(input)
+    // A rodada vai até o fim da semana (domingo à noite); o mercado nunca fecha
+    const end = new Date(`${input.starts_on}T23:59:00`)
+    end.setDate(end.getDate() + 6)
+    const { error } = await supabase.from('rounds').insert({ ...input, lock_at: end.toISOString() })
     if (error) return error.code === '23505' ? 'Já existe uma rodada com esse número.' : FAIL
     await get().load()
     return null
   },
 
-  saveStats: async (roundId, rows) => {
+  saveGames: async (date, rows) => {
     const { error } = await supabase
-      .from('round_stats')
-      .upsert(rows.map((r) => ({ ...r, round_id: roundId })), { onConflict: 'round_id,player_id' })
+      .from('game_logs')
+      .upsert(rows.map((r) => ({ ...r, game_date: date })), { onConflict: 'player_id,game_date' })
+    if (error) return error.code === 'P0001' ? error.message : FAIL
+    const id = get().ownersRound
+    await Promise.all([get().load(), id ? get().loadRound(id) : Promise.resolve()])
+    return null
+  },
+
+  deleteDay: async (roundId, date) => {
+    const { error } = await supabase.from('game_logs').delete().eq('round_id', roundId).eq('game_date', date)
     if (error) return FAIL
     await get().loadRound(roundId)
     return null

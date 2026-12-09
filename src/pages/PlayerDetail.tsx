@@ -8,7 +8,7 @@ import BidForm from '@/components/BidForm'
 import TransferPanel from '@/components/TransferPanel'
 import BackLink from '@/components/BackLink'
 import NextGames from '@/components/NextGames'
-import { fmtDate, fmtDateTime } from '@/pages/Rounds'
+import { fmtDate } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
 import { initialsOf, splitName } from '@/lib/names'
 import { headshotSources } from '@/lib/photos'
@@ -324,7 +324,6 @@ export default function PlayerDetail() {
   ])
   const cash = wallets.find((x) => x.user_id === me)?.cash ?? 0
   const openBid = bids.some((b) => b.status === 'open' && b.player_id === id)
-  const current = [...rounds].reverse().find((r) => r.status !== 'closed')
   const ownerText = !ownerId
     ? 'Livre no mercado'
     : ownerId === me
@@ -340,11 +339,7 @@ export default function PlayerDetail() {
       <section className="card p-5">
         <h3 className="font-display text-xl">Negociar</h3>
         <p className="mt-2 text-sm text-muted">
-          {marketOpen
-            ? current
-              ? `Mercado aberto até ${fmtDateTime(current.lock_at)}.`
-              : 'Mercado aberto.'
-            : 'Mercado fechado: rodada em andamento.'}
+          Mercado aberto. Você leva os pontos dos jogos que começarem depois da compra.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {!ownerId && player.active && (

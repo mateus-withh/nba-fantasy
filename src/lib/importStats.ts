@@ -1,9 +1,9 @@
 import { canonTeam } from '@/lib/teams'
 import type { Player } from '@/types'
 
-export interface StatInput {
+/** Estatísticas de um jogador em UM jogo */
+export interface GameStat {
   player_id: string
-  games: number
   points: number
   rebounds: number
   assists: number
@@ -46,8 +46,8 @@ export function statsTemplate(players: Player[]): string {
   return ['nome;time;jogos;pts;reb;ast;stl;blk;tov', ...lines].join('\n')
 }
 
-export function parseStats(text: string, players: Player[]): { rows: StatInput[]; errors: string[] } {
-  const rows: StatInput[] = []
+export function parseStats(text: string, players: Player[]): { rows: GameStat[]; errors: string[] } {
+  const rows: GameStat[] = []
   const errors: string[] = []
   const lines = text.trim().split(/\r?\n/).filter((l) => l.trim())
   if (lines.length < 2) return { rows, errors: ['Cole o cabeçalho e ao menos uma linha de jogador.'] }
@@ -92,22 +92,21 @@ export function parseStats(text: string, players: Player[]): { rows: StatInput[]
       errors.push(`Linha ${n}: ${get('name')} tem estatísticas mas 0 jogos.`)
       return
     }
+    if (vals.games > 1) {
+      errors.push(`Linha ${n}: ${get('name')} tem ${vals.games} jogos. Suba um dia por vez (jogos = 1).`)
+      return
+    }
     seen.add(id)
-    rows.push({ player_id: id, ...vals })
+    rows.push({
+      player_id: id,
+      points: vals.points,
+      rebounds: vals.rebounds,
+      assists: vals.assists,
+      steals: vals.steals,
+      blocks: vals.blocks,
+      turnovers: vals.turnovers,
+    })
   })
 
   return { rows, errors }
-}
-
-type Totals = Record<StatKey, number>
-
-export function mergeStats(rows: StatInput[], current: Array<{ player_id: string } & Partial<Totals>>): StatInput[] {
-  const byId = new Map(current.map((c) => [c.player_id, c]))
-  return rows.map((r) => {
-    const c = byId.get(r.player_id)
-    if (!c) return r
-    const sum = { ...r } as StatInput
-    for (const [k] of STAT_FIELDS) sum[k] = r[k] + Number(c[k] ?? 0)
-    return sum
-  })
 }

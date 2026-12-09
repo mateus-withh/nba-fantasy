@@ -8,7 +8,9 @@ const TABLES: Record<string, string[]> = {
   transactions: ['id'],
   bids: ['id'],
   round_stats: ['round_id', 'player_id'],
-  round_scores: ['round_id', 'user_id', 'slot'],
+  round_scores: ['round_id', 'user_id', 'slot', 'player_id'],
+  game_logs: ['game_date', 'id'],
+  ownership_periods: ['from_at', 'id'],
   price_history: ['id'],
   player_transfers: ['moved_at', 'id'],
   games: ['game_date', 'id'],
@@ -39,7 +41,7 @@ export function validateBackup(data: unknown): string | null {
   const d = data as Record<string, unknown>
   if (d.app !== 'fantasy-nba' || d.version !== 1) return 'Esse arquivo não é um backup do Fantasy NBA.'
   for (const table of Object.keys(TABLES)) {
-    if ((table === 'scoring_weights' || table === 'player_transfers' || table === 'games') && d[table] === undefined) continue // backups antigos
+    if ((['scoring_weights', 'player_transfers', 'games', 'game_logs', 'ownership_periods'].includes(table)) && d[table] === undefined) continue // backups antigos
     if (!Array.isArray(d[table])) return `Backup incompleto: falta a tabela ${table}.`
   }
   return null

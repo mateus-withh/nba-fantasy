@@ -6,8 +6,9 @@ import ValuationSettings from '@/components/ValuationSettings'
 import BackupPanel from '@/components/BackupPanel'
 import ScoringSettings from '@/components/ScoringSettings'
 import ScheduleImport from '@/components/ScheduleImport'
+import { addDays } from '@/lib/schedule'
 import { useAuth } from '@/store/auth'
-import { isMarketOpen, roundStatus, useRounds } from '@/store/rounds'
+import { roundStatus, useRounds } from '@/store/rounds'
 
 export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -18,10 +19,8 @@ const field = 'input mt-1'
 export default function Rounds() {
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
   const { rounds, load, createRound } = useRounds()
-  const open = isMarketOpen(rounds)
   const [num, setNum] = useState('')
   const [startsOn, setStartsOn] = useState('')
-  const [lockAt, setLockAt] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -33,17 +32,15 @@ export default function Rounds() {
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!startsOn || !lockAt) return setError('Informe o início da semana e o horário de travamento.')
+    if (!startsOn) return setError('Informe o dia em que a semana começa.')
     const err = await createRound({
       number: num ? Number(num) : nextNumber,
       starts_on: startsOn,
-      lock_at: new Date(lockAt).toISOString(),
     })
     if (err) return setError(err)
     setError(null)
     setNum('')
     setStartsOn('')
-    setLockAt('')
   }
 
   return (
@@ -53,16 +50,14 @@ export default function Rounds() {
 
         <p className="mt-2 font-medium">
           {!current
-            ? 'Nenhuma rodada em aberto. O mercado está aberto.'
-            : open
-              ? `Rodada ${current.number}: o mercado fecha em ${fmtDateTime(current.lock_at)}.`
-              : `Mercado fechado: rodada ${current.number} em andamento.`}
+            ? 'Nenhuma rodada em aberto.'
+            : `Rodada ${current.number} em andamento. O mercado fica aberto o tempo todo: cada jogo vale para quem era dono na hora dele.`}
         </p>
 
         {isAdmin && (
           <form onSubmit={submit} className="mt-8 card p-4">
             <h2 className="font-semibold">Nova rodada</h2>
-            <div className="mt-3 grid gap-3 text-sm sm:grid-cols-[6rem_1fr_1fr_auto] sm:items-end">
+            <div className="mt-3 grid gap-3 text-sm sm:grid-cols-[6rem_1fr_auto] sm:items-end">
               <label>
                 Número
                 <input
@@ -77,15 +72,6 @@ export default function Rounds() {
               <label>
                 Semana começa em
                 <input type="date" className={field} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
-              </label>
-              <label>
-                Travamento (1º jogo)
-                <input
-                  type="datetime-local"
-                  className={field}
-                  value={lockAt}
-                  onChange={(e) => setLockAt(e.target.value)}
-                />
               </label>
               <button type="submit" className="btn">
                 Criar rodada
@@ -110,7 +96,7 @@ export default function Rounds() {
               <Link to={`/rodadas/${r.id}`} className="flex flex-wrap items-center gap-x-4 py-3 text-sm hover:underline">
                 <span className="w-24 font-semibold">Rodada {r.number}</span>
                 <span className="flex-1">
-                  Semana de {fmtDate(r.starts_on)}, trava {fmtDateTime(r.lock_at)}
+                  Semana de {fmtDate(r.starts_on)} a {fmtDate(addDays(r.starts_on, 6))}
                 </span>
                 <span className="opacity-70">{roundStatus(r)}</span>
               </Link>

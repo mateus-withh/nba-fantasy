@@ -1,19 +1,30 @@
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { usePlayers } from '@/store/players'
+import { useRoster } from '@/store/roster'
 import { useRounds } from '@/store/rounds'
-import { mergeStats, parseStats, statsTemplate } from '@/lib/importStats'
-import type { StatInput } from '@/lib/importStats'
+import { parseStats, statsTemplate } from '@/lib/importStats'
+import type { GameStat } from '@/lib/importStats'
+import { addDays, todayISO } from '@/lib/schedule'
+
+const dec = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const br = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR')
 
 export default function StatsImport({ roundId }: { roundId: string }) {
   const players = usePlayers((s) => s.players)
-  const saveStats = useRounds((s) => s.saveStats)
-  const current = useRounds((s) => s.stats)
-  const [sum, setSum] = useState(true)
-  const [preview, setPreview] = useState<StatInput[] | null>(null)
+  const profiles = useRoster((s) => s.profiles)
+  const round = useRounds((s) => s.rounds.find((r) => r.id === roundId))
+  const owners = useRounds((s) => s.owners)
+  const saveGames = useRounds((s) => s.saveGames)
+
+  const first = round?.starts_on ?? ''
+  const last = round ? addDays(round.starts_on, 6) : ''
+  const today = todayISO()
+  const [date, setDate] = useState(round && today >= first && today <= last ? today : first)
+  const [preview, setPreview] = useState<GameStat[] | null>(null)
   const [text, setText] = useState('')
   const [errors, setErrors] = useState<string[]>([])
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
 
   function download() {
@@ -34,42 +45,64 @@ export default function StatsImport({ roundId }: { roundId: string }) {
   function check() {
     setDone(null)
     setPreview(null)
+    if (!date || date < first || date > last) {
+      return setErrors([`Escolha uma data dentro da rodada (${br(first)} a ${br(last)}).`])
+    }
     const { rows, errors } = parseStats(text, players)
     setErrors(errors)
     if (errors.length || !rows.length) {
       if (!errors.length) setErrors(['Nenhuma linha com estatísticas para importar.'])
       return
     }
-    setPreview(sum ? mergeStats(rows, current) : rows)
+    setPreview(rows)
   }
 
   async function confirm() {
     if (!preview) return
     setBusy(true)
-    const err = await saveStats(roundId, preview)
+    const err = await saveGames(date, preview)
     setBusy(false)
     if (err) return setErrors([err])
-    setDone(`${preview.length} jogadores atualizados.`)
+
+    // Quem levou os pontos desse dia (calculado pelo banco, pelo horário de cada jogo)
+    const ids = new Set(preview.map((r) => r.player_id))
+    const day = useRounds.getState().owners.filter((o) => o.game_date === date && ids.has(o.player_id))
+    const lines = profiles.map((p) => {
+      const mine = day.filter((o) => o.user_id === p.id)
+      return `${p.display_name}: ${dec(mine.reduce((sum, o) => sum + o.fantasy, 0))} pts em ${mine.length} ${mine.length === 1 ? 'jogador' : 'jogadores'}`
+    })
+    const free = day.filter((o) => !o.user_id).length
+    setDone([`${br(date)}: ${preview.length} jogos lançados.`, ...lines, `Sem dono na hora do jogo: ${free}.`])
     setPreview(null)
     setText('')
   }
 
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? id
-  const before = (id: string) => current.find((c) => c.player_id === id)
+  const already = owners.filter((o) => o.game_date === date).length
 
   return (
     <div className="mt-3 space-y-3 text-sm">
       <p>
-        Baixe o modelo, preencha com os totais da semana (jogos, PTS, REB, AST, STL, BLK e TOV) e cole de volta aqui.
-        Linhas zeradas são ignoradas.
+        Escolha o dia dos jogos, baixe o modelo, preencha com as estatísticas daquele dia (jogos = 1) e cole de volta
+        aqui. Linhas zeradas são ignoradas. Cada jogo pontua para quem era dono do jogador na hora em que ele começou.
       </p>
-      <label className="flex items-start gap-2">
-        <input type="checkbox" checked={sum} onChange={(e) => { setSum(e.target.checked); setPreview(null) }} className="mt-1" />
-        <span>
-          <b>Somar aos valores atuais</b> — suba só os jogos novos e o app acumula. Desmarque para substituir os
-          totais (corrigir erro). Subir o mesmo dia duas vezes soma em dobro.
-        </span>
+      <label className="block">
+        Dia dos jogos
+        <input
+          type="date"
+          className="input mt-1"
+          min={first}
+          max={last}
+          value={date}
+          onChange={(e) => { setDate(e.target.value); setPreview(null) }}
+        />
       </label>
+      {already > 0 && (
+        <p>
+          Esse dia já tem {already} {already === 1 ? 'jogo lançado' : 'jogos lançados'}. Subir o mesmo jogador de novo
+          substitui o jogo (não soma em dobro).
+        </p>
+      )}
       <button type="button" onClick={download} className="link">
         Baixar modelo
       </button>
@@ -89,28 +122,23 @@ export default function StatsImport({ roundId }: { roundId: string }) {
       {preview && (
         <div className="space-y-2">
           <p className="font-medium">
-            {preview.length} jogadores — {sum ? 'valores já somados' : 'valores substituídos'}. Confira:
+            {preview.length} jogos em {br(date)}. Confira:
           </p>
           <div className="max-h-64 overflow-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-left">
-                  <th>Jogador</th><th>Jogos</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th>
+                  <th>Jogador</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th>
                 </tr>
               </thead>
               <tbody>
-                {preview.map((r) => {
-                  const b = before(r.player_id)
-                  const cell = (k: 'games' | 'points' | 'rebounds' | 'assists' | 'steals' | 'blocks' | 'turnovers') =>
-                    b ? `${b[k]} → ${r[k]}` : `${r[k]}`
-                  return (
-                    <tr key={r.player_id}>
-                      <td>{name(r.player_id)}</td>
-                      <td>{cell('games')}</td><td>{cell('points')}</td><td>{cell('rebounds')}</td>
-                      <td>{cell('assists')}</td><td>{cell('steals')}</td><td>{cell('blocks')}</td><td>{cell('turnovers')}</td>
-                    </tr>
-                  )
-                })}
+                {preview.map((r) => (
+                  <tr key={r.player_id}>
+                    <td>{name(r.player_id)}</td>
+                    <td>{r.points}</td><td>{r.rebounds}</td><td>{r.assists}</td>
+                    <td>{r.steals}</td><td>{r.blocks}</td><td>{r.turnovers}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -130,7 +158,13 @@ export default function StatsImport({ roundId }: { roundId: string }) {
           {errors.length > 8 && <p>…e mais {errors.length - 8}.</p>}
         </div>
       )}
-      {done && <p className="font-medium">{done}</p>}
+      {done && (
+        <ul className="font-medium">
+          {done.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

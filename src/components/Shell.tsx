@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { hoops } from '@/lib/money'
 import { useBids } from '@/store/bids'
 import { useRoster } from '@/store/roster'
-import { isMarketOpen, useRounds } from '@/store/rounds'
+import { useRounds } from '@/store/rounds'
 import { currentRound } from '@/lib/schedule'
 import { usePrices } from '@/store/prices'
 import { useTeams } from '@/store/teams'
@@ -59,12 +59,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const pending = bids.filter((b) => b.status === 'open' && b.owner_id === me).length
   const cash = wallets.find((w) => w.user_id === me)?.cash ?? 0
   const round = currentRound(rounds)
-  const open = isMarketOpen(rounds)
-  const marketText = !round
-    ? 'Mercado aberto'
-    : open
-      ? `Mercado aberto · fecha ${new Date(round.lock_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · Rodada ${round.number}`
-      : `Mercado fechado · Rodada ${round.number} em andamento`
+  const marketText = round ? `Mercado aberto · Rodada ${round.number} em andamento` : 'Mercado aberto'
 
   return (
     <div className="min-h-screen">
@@ -117,7 +112,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <p className="mx-auto max-w-6xl px-5 pb-2 text-xs text-muted">
-          <span className={open ? 'text-up' : 'text-down'} aria-hidden>
+          <span className="text-up" aria-hidden>
             ●
           </span>{' '}
           {marketText}

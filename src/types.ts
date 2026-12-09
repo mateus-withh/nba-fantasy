@@ -76,6 +76,25 @@ export interface RoundScore {
   slot: SlotKey
   player_id: string
   fantasy: number
+  games: number
+}
+
+/** Um jogo lançado e quem levou os pontos (user_id vazio = jogador sem dono na hora do jogo) */
+export interface GameOwner {
+  game_log_id: string
+  round_id: string
+  player_id: string
+  game_date: string
+  cutoff: string
+  points: number
+  rebounds: number
+  assists: number
+  steals: number
+  blocks: number
+  turnovers: number
+  fantasy: number
+  user_id: string | null
+  slot: SlotKey | null
 }
 
 export interface PriceChange {
