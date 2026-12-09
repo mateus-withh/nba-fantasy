@@ -112,3 +112,19 @@ export interface ScoringWeights {
   blocks: number
   turnovers: number
 }
+
+export interface Team {
+  abbr: string
+  name: string
+  nba_id: number
+  conference: 'Leste' | 'Oeste'
+}
+
+export interface PlayerTransfer {
+  id: string
+  player_id: string
+  from_team: string
+  to_team: string
+  note: string | null
+  moved_at: string
+}

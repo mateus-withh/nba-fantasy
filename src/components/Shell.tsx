@@ -8,6 +8,7 @@ import { useBids } from '@/store/bids'
 import { useRoster } from '@/store/roster'
 import { useRounds } from '@/store/rounds'
 import { usePrices } from '@/store/prices'
+import { useTeams } from '@/store/teams'
 
 const link =
   'whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em] text-fg/90 underline-offset-[5px] hover:text-fg hover:underline aria-[current=page]:text-fg aria-[current=page]:underline'
@@ -33,7 +34,13 @@ export default function Shell({ children }: { children: ReactNode }) {
     void supabase
       .rpc('sync_market')
       .then(() =>
-        Promise.all([loadBids(), loadRounds(), useRoster.getState().load(), usePrices.getState().load()]),
+        Promise.all([
+          loadBids(),
+          loadRounds(),
+          useRoster.getState().load(),
+          usePrices.getState().load(),
+          useTeams.getState().load(),
+        ]),
       )
   }, [loadBids, loadRounds])
 

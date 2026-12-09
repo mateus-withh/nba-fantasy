@@ -7,6 +7,7 @@ import { usePlayers } from '@/store/players'
 import { usePrices } from '@/store/prices'
 import { useRoster } from '@/store/roster'
 import { useRounds } from '@/store/rounds'
+import { useTeams } from '@/store/teams'
 
 // Cada tabela do jogo e o que recarregar quando ela muda
 const RELOAD: Record<string, () => Promise<void>> = {
@@ -18,6 +19,8 @@ const RELOAD: Record<string, () => Promise<void>> = {
   players: () => usePlayers.getState().load(),
   price_history: () => usePrices.getState().load(),
   transactions: () => useHistory.getState().load(),
+  teams: () => useTeams.getState().load(),
+  player_transfers: () => useTeams.getState().load(),
 }
 
 export default function RealtimeSync() {

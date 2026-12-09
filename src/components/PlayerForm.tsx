@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { usePlayers } from '@/store/players'
+import { useTeams } from '@/store/teams'
 import { MAX_PRICE, MIN_PRICE, POSITIONS, validateInput } from '@/lib/importPlayers'
 import type { Player, Position } from '@/types'
 
@@ -13,6 +14,7 @@ const label = 'text-sm text-muted'
 
 export default function PlayerForm({ editing, onDone }: Props) {
   const save = usePlayers((s) => s.save)
+  const teams = useTeams((s) => s.teams)
   const [name, setName] = useState('')
   const [team, setTeam] = useState('')
   const [position, setPosition] = useState<Position>('PG')
@@ -51,8 +53,15 @@ export default function PlayerForm({ editing, onDone }: Props) {
         <input className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className={label}>
-        Time (sigla)
-        <input className="input mt-1" maxLength={4} value={team} onChange={(e) => setTeam(e.target.value)} />
+        Time
+        <select className="input mt-1" value={team} onChange={(e) => setTeam(e.target.value)}>
+          <option value="">Escolha…</option>
+          {teams.map((t) => (
+            <option key={t.abbr} value={t.abbr}>
+              {t.abbr} — {t.name}
+            </option>
+          ))}
+        </select>
       </label>
       <label className={label}>
         Posição

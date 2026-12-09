@@ -1,3 +1,4 @@
+import { canonTeam, teamInfo } from '@/lib/teams'
 import type { Position } from '@/types'
 import { parseNbaId } from '@/lib/photos'
 
@@ -31,12 +32,13 @@ const KEYS: Record<string, string> = {
 
 export function validateInput(raw: Record<string, unknown>): PlayerInput | string {
   const name = String(raw.name ?? '').trim()
-  const nba_team = String(raw.nba_team ?? '').trim().toUpperCase()
+  const nba_team = canonTeam(String(raw.nba_team ?? ''))
   const position = String(raw.position ?? '').trim().toUpperCase() as Position
   const price = Number(raw.price)
 
   if (!name) return 'Informe o nome do jogador.'
   if (!/^[A-Z]{2,4}$/.test(nba_team)) return `Time inválido (${nba_team || 'vazio'}). Use a sigla, como LAL.`
+  if (!teamInfo(nba_team)) return `Time desconhecido (${nba_team}). Use a sigla de um time da NBA, como LAL.`
   if (!POSITIONS.includes(position)) return `Posição inválida (${position || 'vazia'}). Use PG, SG, SF, PF ou C.`
   if (!Number.isInteger(price) || price < MIN_PRICE || price > MAX_PRICE || price % 100 !== 0) {
     return `Preço inválido. Use múltiplos de 100 entre ${MIN_PRICE} e ${MAX_PRICE} Hoops.`

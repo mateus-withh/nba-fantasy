@@ -1,4 +1,5 @@
 import { parseNbaId } from '@/lib/photos'
+import { canonTeam } from '@/lib/teams'
 import type { Player } from '@/types'
 
 const strip = (s: string) =>
@@ -33,7 +34,7 @@ export function parsePhotoIds(text: string, players: Player[]) {
     const get = (k: string) => cells[header.indexOf(k)] ?? ''
     const raw = get('id')
     if (!raw) return
-    const team = get('team').toUpperCase()
+    const team = canonTeam(get('team'))
     const playerId = index.get(`${strip(get('name'))}|${team}`)
     if (!playerId) {
       errors.push(`Linha ${i + 2}: ${get('name')} (${team}) não está no pool.`)

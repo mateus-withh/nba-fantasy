@@ -1,3 +1,4 @@
+import { canonTeam } from '@/lib/teams'
 import type { Player } from '@/types'
 
 export interface StatInput {
@@ -65,7 +66,7 @@ export function parseStats(text: string, players: Player[]): { rows: StatInput[]
     const n = i + 2
     const cells = line.split(sep).map((c) => c.trim())
     const get = (k: string) => cells[header.indexOf(k)] ?? ''
-    const team = get('team').toUpperCase()
+    const team = canonTeam(get('team'))
     const id = index.get(`${strip(get('name'))}|${team}`)
     if (!id) {
       errors.push(`Linha ${n}: ${get('name')} (${team}) não está no pool de jogadores.`)
@@ -96,4 +97,17 @@ export function parseStats(text: string, players: Player[]): { rows: StatInput[]
   })
 
   return { rows, errors }
+}
+
+type Totals = Record<StatKey, number>
+
+export function mergeStats(rows: StatInput[], current: Array<{ player_id: string } & Partial<Totals>>): StatInput[] {
+  const byId = new Map(current.map((c) => [c.player_id, c]))
+  return rows.map((r) => {
+    const c = byId.get(r.player_id)
+    if (!c) return r
+    const sum = { ...r } as StatInput
+    for (const [k] of STAT_FIELDS) sum[k] = r[k] + Number(c[k] ?? 0)
+    return sum
+  })
 }

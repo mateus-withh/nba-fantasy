@@ -41,6 +41,12 @@ const ALIAS: Record<string, string> = {
   GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', PHO: 'PHX', BRK: 'BKN', CHO: 'CHA', UTAH: 'UTA',
 }
 
+// Sigla oficial (CHO → CHA, BRK → BKN...). Igual à função canon_team do banco.
+export function canonTeam(abbr: string): string {
+  const key = abbr.trim().toUpperCase()
+  return ALIAS[key] ?? key
+}
+
 export function teamInfo(abbr: string): TeamInfo | undefined {
   const key = abbr.toUpperCase()
   return TEAMS[ALIAS[key] ?? key]
