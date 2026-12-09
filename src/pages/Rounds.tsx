@@ -5,6 +5,7 @@ import Shell from '@/components/Shell'
 import ValuationSettings from '@/components/ValuationSettings'
 import BackupPanel from '@/components/BackupPanel'
 import ScoringSettings from '@/components/ScoringSettings'
+import ScheduleImport from '@/components/ScheduleImport'
 import { useAuth } from '@/store/auth'
 import { isMarketOpen, roundStatus, useRounds } from '@/store/rounds'
 
@@ -100,6 +101,7 @@ export default function Rounds() {
 
         <ScoringSettings />
         {isAdmin && <ValuationSettings />}
+        {isAdmin && <ScheduleImport />}
         {isAdmin && <BackupPanel />}
 
         <ul className="mt-8 border-t border-line">

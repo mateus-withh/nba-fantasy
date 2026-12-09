@@ -128,3 +128,11 @@ export interface PlayerTransfer {
   note: string | null
   moved_at: string
 }
+
+export interface Game {
+  id: string
+  game_date: string
+  home: string
+  away: string
+  tipoff: string | null
+}

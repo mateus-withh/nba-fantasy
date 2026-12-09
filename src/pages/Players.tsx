@@ -10,6 +10,8 @@ import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
 import PlayerPhoto from '@/components/PlayerPhoto'
 import { teamInfo } from '@/lib/teams'
+import { currentRound, gamesPerTeam } from '@/lib/schedule'
+import { useGames } from '@/store/games'
 import { useAuth } from '@/store/auth'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
@@ -27,6 +29,9 @@ export default function Players() {
   const { profiles, wallets, slots, load: loadRoster, buy } = useRoster()
   const bids = useBids((s) => s.bids)
   const marketOpen = useRounds((s) => isMarketOpen(s.rounds))
+  const rounds = useRounds((s) => s.rounds)
+  const games = useGames((s) => s.games)
+  const gamesByTeam = gamesPerTeam(games, currentRound(rounds))
   const deltas = lastDeltas(usePrices((s) => s.changes))
   const [bidding, setBidding] = useState<Player | null>(null)
   const [pos, setPos] = useState<Position | 'ALL'>('ALL')
@@ -270,7 +275,15 @@ export default function Players() {
                             </Link>
                             {!p.active && <span className="ml-2 text-xs text-muted">inativo</span>}
                           </div>
-                          <div className="text-xs text-muted">{p.nba_team}</div>
+                          <div className="text-xs text-muted">
+                            {p.nba_team}
+                            {games.length > 0 && gamesByTeam.size > 0 && (
+                              <span>
+                                {' · '}
+                                {gamesByTeam.get(p.nba_team) ?? 0} {(gamesByTeam.get(p.nba_team) ?? 0) === 1 ? 'jogo' : 'jogos'} na rodada
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>

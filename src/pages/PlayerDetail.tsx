@@ -6,6 +6,7 @@ import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
 import BidForm from '@/components/BidForm'
 import TransferPanel from '@/components/TransferPanel'
+import NextGames from '@/components/NextGames'
 import { fmtDate, fmtDateTime } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
 import { initialsOf, splitName } from '@/lib/names'
@@ -591,6 +592,8 @@ export default function PlayerDetail() {
             </section>
 
             {negotiate('hidden lg:block')}
+
+            <NextGames player={player} />
 
             <TransferPanel player={player} />
 
