@@ -1,5 +1,7 @@
+import BackLink from '@/components/BackLink'
+import PlayerLink from '@/components/PlayerLink'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import Shell from '@/components/Shell'
 import StatsImport from '@/components/StatsImport'
 import StatForm from '@/components/StatForm'
@@ -48,9 +50,7 @@ export default function RoundDetail() {
   return (
     <Shell>
       <main className="mx-auto max-w-4xl px-6 py-10">
-        <Link to="/rodadas" className="text-sm link">
-          ← Rodadas
-        </Link>
+        <BackLink fallback="/rodadas" label="Rodadas" />
         <h1 className="mt-3 font-display text-5xl">Rodada {round.number}</h1>
         <p className="mt-2">
           Semana de {fmtDate(round.starts_on)}, trava {fmtDateTime(round.lock_at)}, {roundStatus(round)}
@@ -85,7 +85,9 @@ export default function RoundDetail() {
                         return (
                           <li key={slot} className="flex gap-4 border-b border-line py-2 text-sm">
                             <span className="w-28 shrink-0 font-semibold">{SLOT_LABEL[slot]}</span>
-                            <span className="flex-1">{playerOf(s.player_id)?.name ?? 'Jogador'}</span>
+                            <span className="flex-1">
+                              <PlayerLink id={s.player_id} name={playerOf(s.player_id)?.name ?? 'Jogador'} />
+                            </span>
                             <span className="num">{pts(s.fantasy)}</span>
                           </li>
                         )
@@ -140,7 +142,9 @@ export default function RoundDetail() {
                 .sort((a, b) => b.new_price - b.old_price - (a.new_price - a.old_price))
                 .map((c) => (
                   <li key={c.id} className="flex gap-4 border-b border-line py-2 text-sm num">
-                    <span className="flex-1">{playerOf(c.player_id)?.name ?? 'Jogador'}</span>
+                    <span className="flex-1">
+                      <PlayerLink id={c.player_id} name={playerOf(c.player_id)?.name ?? 'Jogador'} />
+                    </span>
                     <span>
                       {c.old_price.toLocaleString('pt-BR')} → {hoops(c.new_price)}
                     </span>
@@ -171,7 +175,7 @@ export default function RoundDetail() {
                 {sortedStats.map((s) => (
                   <tr key={s.player_id} className="border-b border-line num">
                     <td className="py-2 pr-4">
-                      {playerOf(s.player_id)?.name ?? 'Jogador'}{' '}
+                      <PlayerLink id={s.player_id} name={playerOf(s.player_id)?.name ?? 'Jogador'} />{' '}
                       <span className="opacity-70">{playerOf(s.player_id)?.nba_team}</span>
                     </td>
                     <td className="py-2 pr-3 text-right">{s.games}</td>

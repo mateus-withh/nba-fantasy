@@ -12,6 +12,7 @@ import PlayerPhoto from '@/components/PlayerPhoto'
 import { teamInfo } from '@/lib/teams'
 import { currentRound, gamesPerTeam } from '@/lib/schedule'
 import { useGames } from '@/store/games'
+import { useMarketFilters } from '@/store/marketFilters'
 import { useAuth } from '@/store/auth'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
@@ -20,7 +21,7 @@ import { isMarketOpen, useRounds } from '@/store/rounds'
 import { lastDeltas, usePrices } from '@/store/prices'
 import { POSITIONS } from '@/lib/importPlayers'
 import { hoops } from '@/lib/money'
-import type { Player, Position, SlotKey } from '@/types'
+import type { Player, SlotKey } from '@/types'
 
 export default function Players() {
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
@@ -34,14 +35,10 @@ export default function Players() {
   const gamesByTeam = gamesPerTeam(games, currentRound(rounds))
   const deltas = lastDeltas(usePrices((s) => s.changes))
   const [bidding, setBidding] = useState<Player | null>(null)
-  const [pos, setPos] = useState<Position | 'ALL'>('ALL')
-  const [q, setQ] = useState('')
-  const [team, setTeam] = useState('')
-  const [onlyFree, setOnlyFree] = useState(false)
-  const [canAfford, setCanAfford] = useState(false)
-  const [minPrice, setMinPrice] = useState('')
-  const [maxPrice, setMaxPrice] = useState('')
-  const [sort, setSort] = useState('name')
+  const {
+    pos, setPos, q, setQ, team, setTeam, onlyFree, setOnlyFree,
+    canAfford, setCanAfford, minPrice, setMinPrice, maxPrice, setMaxPrice, sort, setSort,
+  } = useMarketFilters()
   const [editing, setEditing] = useState<Player | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 

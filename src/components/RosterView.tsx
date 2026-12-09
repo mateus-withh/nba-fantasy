@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Carousel from '@/components/Carousel'
 import type { CarouselItem } from '@/components/Carousel'
@@ -10,6 +10,12 @@ import { initialsOf, splitName } from '@/lib/names'
 import { useRoster } from '@/store/roster'
 import { usePlayers } from '@/store/players'
 import { useBids } from '@/store/bids'
+import RosterInsights from '@/components/RosterInsights'
+import { buildInsight } from '@/lib/rosterInsights'
+import type { PlayerInsight, StatRow } from '@/lib/rosterInsights'
+import { currentRound } from '@/lib/schedule'
+import { supabase } from '@/lib/supabase'
+import { useGames } from '@/store/games'
 import { isMarketOpen, useRounds } from '@/store/rounds'
 import { lastDeltas, usePrices } from '@/store/prices'
 import type { SlotKey } from '@/types'
@@ -27,6 +33,9 @@ export default function RosterView({ userId, editable, onError }: Props) {
   const marketOpen = useRounds((s) => isMarketOpen(s.rounds))
   const deltas = lastDeltas(usePrices((s) => s.changes))
   const [active, setActive] = useState(0)
+  const rounds = useRounds((s) => s.rounds)
+  const games = useGames((s) => s.games)
+  const [stats, setStats] = useState<StatRow[]>([])
 
   const byId = new Map(players.map((p) => [p.id, p]))
   const mine = new Map(slots.filter((s) => s.user_id === userId).map((s) => [s.slot, s.player_id]))
@@ -35,6 +44,30 @@ export default function RosterView({ userId, editable, onError }: Props) {
   const reserved = bids
     .filter((b) => b.status === 'open' && b.bidder_id === userId)
     .reduce((sum, b) => sum + b.amount, 0)
+
+  const playerIds = [...mine.values()].sort().join(',')
+  useEffect(() => {
+    const ids = playerIds ? playerIds.split(',') : []
+    if (ids.length === 0) return void setStats([])
+    let alive = true
+    void supabase
+      .from('round_stats')
+      .select('round_id,player_id,games,fantasy')
+      .in('player_id', ids)
+      .then(({ data }) => {
+        if (alive) setStats(((data as StatRow[] | null) ?? []).map((s) => ({ ...s, fantasy: Number(s.fantasy) })))
+      })
+    return () => {
+      alive = false
+    }
+  }, [playerIds, rounds])
+
+  const round = currentRound(rounds)
+  const insights = new Map<SlotKey, PlayerInsight>()
+  for (const [slotKey, pid] of mine) {
+    const p = byId.get(pid)
+    if (p) insights.set(slotKey, buildInsight(p, stats, rounds, round, games))
+  }
 
   const items: CarouselItem[] = SLOTS.map((slot) => {
     const player = byId.get(mine.get(slot) ?? '')
@@ -135,6 +168,8 @@ export default function RosterView({ userId, editable, onError }: Props) {
           </Link>
         </p>
       )}
+
+      <RosterInsights insights={insights} deltas={deltas} round={round} hasCalendar={games.length > 0} />
     </section>
   )
 }

@@ -6,6 +6,7 @@ import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
 import BidForm from '@/components/BidForm'
 import TransferPanel from '@/components/TransferPanel'
+import BackLink from '@/components/BackLink'
 import NextGames from '@/components/NextGames'
 import { fmtDate, fmtDateTime } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
@@ -395,9 +396,7 @@ export default function PlayerDetail() {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-5 py-8">
-        <Link to="/jogadores" className="link text-sm">
-          Jogadores
-        </Link>
+        <BackLink fallback="/jogadores" label="Jogadores" />
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="flex min-w-0 flex-col gap-4">

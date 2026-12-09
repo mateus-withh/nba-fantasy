@@ -1,3 +1,4 @@
+import PlayerLink from '@/components/PlayerLink'
 import { useEffect, useState } from 'react'
 import Shell from '@/components/Shell'
 import { useAuth } from '@/store/auth'
@@ -61,7 +62,7 @@ export default function Bids() {
                 <li key={b.id} className={row}>
                   <span className="flex-1">
                     <strong>{nameOf(b.bidder_id)}</strong> oferece <strong>{fmt(b.amount)}</strong> por{' '}
-                    {p?.name ?? 'jogador'}
+                    {p ? <PlayerLink id={p.id} name={p.name} /> : 'jogador'}
                     <span className="block opacity-70">
                       Preço atual {fmt(p?.price ?? 0)}, {diff >= 0 ? '+' : ''}
                       {fmt(diff)} sobre o preço
@@ -90,7 +91,7 @@ export default function Bids() {
             {sent.map((b) => (
               <li key={b.id} className={row}>
                 <span className="flex-1">
-                  Você ofereceu <strong>{fmt(b.amount)}</strong> por {playerOf(b.player_id)?.name ?? 'jogador'}{' '}
+                  Você ofereceu <strong>{fmt(b.amount)}</strong> por <PlayerLink id={b.player_id} name={playerOf(b.player_id)?.name ?? 'jogador'} />{' '}
                   (dono: {nameOf(b.owner_id)})
                 </span>
                 <button className={act} onClick={() => void cancel(b.id).then(setActionError)}>
@@ -108,7 +109,7 @@ export default function Bids() {
             {history.map((b) => (
               <li key={b.id} className={row}>
                 <span className="flex-1">
-                  {nameOf(b.bidder_id)} → {nameOf(b.owner_id)}: {playerOf(b.player_id)?.name ?? 'jogador'} por{' '}
+                  {nameOf(b.bidder_id)} → {nameOf(b.owner_id)}: <PlayerLink id={b.player_id} name={playerOf(b.player_id)?.name ?? 'jogador'} /> por{' '}
                   {fmt(b.amount)}
                 </span>
                 <span className="opacity-70">

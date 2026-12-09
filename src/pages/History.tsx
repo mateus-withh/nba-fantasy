@@ -1,3 +1,4 @@
+import PlayerLink from '@/components/PlayerLink'
 import { useEffect, useState } from 'react'
 import Shell from '@/components/Shell'
 import { hoops } from '@/lib/money'
@@ -70,7 +71,8 @@ export default function History() {
               <div className="min-w-0">
                 <p>
                   <span className={t.user_id === me ? 'font-medium text-accent' : 'font-medium'}>{nameOf(t.user_id)}</span>{' '}
-                  {LABEL[t.type].toLowerCase()} {players.find((p) => p.id === t.player_id)?.name ?? 'um jogador'}
+                  {LABEL[t.type].toLowerCase()}{' '}
+                  <PlayerLink id={t.player_id} name={players.find((p) => p.id === t.player_id)?.name ?? 'um jogador'} />
                 </p>
                 <p className="text-xs text-muted">
                   {new Date(t.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
