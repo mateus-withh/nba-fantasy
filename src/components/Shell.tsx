@@ -11,7 +11,8 @@ import { useRounds } from '@/store/rounds'
 import { currentRound } from '@/lib/schedule'
 import { usePrices } from '@/store/prices'
 import { useTeams } from '@/store/teams'
-import { useGames } from '@/store/games'
+import { useGames, useMarket } from '@/store/games'
+import { marketText } from '@/lib/market'
 
 const link =
   'whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em] text-fg/90 underline-offset-[5px] hover:text-fg hover:underline aria-[current=page]:text-fg aria-[current=page]:underline'
@@ -59,7 +60,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const pending = bids.filter((b) => b.status === 'open' && b.owner_id === me).length
   const cash = wallets.find((w) => w.user_id === me)?.cash ?? 0
   const round = currentRound(rounds)
-  const marketText = round ? `Mercado aberto · Rodada ${round.number} em andamento` : 'Mercado aberto'
+  const market = useMarket()
+  const marketLine = round ? `${marketText(market)} · Rodada ${round.number}` : marketText(market)
 
   return (
     <div className="min-h-screen">
@@ -112,10 +114,10 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <p className="mx-auto max-w-6xl px-5 pb-2 text-xs text-muted">
-          <span className="text-up" aria-hidden>
+          <span className={market.open ? 'text-up' : 'text-down'} aria-hidden>
             ●
           </span>{' '}
-          {marketText}
+          {marketLine}
         </p>
       </header>
       <div className="pb-24 md:pb-0">{children}</div>

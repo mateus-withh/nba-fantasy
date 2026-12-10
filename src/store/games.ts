@@ -1,16 +1,20 @@
+import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import type { GameInput } from '@/lib/schedule'
+import { marketState } from '@/lib/market'
 import type { Game } from '@/types'
 
 interface GamesState {
   games: Game[]
+  tz: string
   load: () => Promise<void>
   importMany: (rows: GameInput[]) => Promise<string | null>
 }
 
 export const useGames = create<GamesState>((set, get) => ({
   games: [],
+  tz: 'America/New_York',
 
   load: async () => {
     const all: Game[] = []
@@ -24,7 +28,8 @@ export const useGames = create<GamesState>((set, get) => ({
       all.push(...((data as Game[] | null) ?? []))
       if (!data || data.length < 1000) break
     }
-    set({ games: all })
+    const { data: cfg } = await supabase.from('app_settings').select('tipoff_tz').eq('id', true).maybeSingle()
+    set({ games: all, tz: (cfg as { tipoff_tz: string } | null)?.tipoff_tz ?? get().tz })
   },
 
   importMany: async (rows) => {
@@ -38,3 +43,15 @@ export const useGames = create<GamesState>((set, get) => ({
     return null
   },
 }))
+
+/** Estado do mercado agora (fechado do 1º jogo do dia até 3h depois do último), atualizado a cada 30s */
+export function useMarket() {
+  const games = useGames((s) => s.games)
+  const tz = useGames((s) => s.tz)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(i)
+  }, [])
+  return useMemo(() => marketState(games, tz, new Date(now)), [games, tz, now])
+}

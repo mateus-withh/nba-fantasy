@@ -51,7 +51,7 @@ export default function Rounds() {
         <p className="mt-2 font-medium">
           {!current
             ? 'Nenhuma rodada em aberto.'
-            : `Rodada ${current.number} em andamento. O mercado fica aberto o tempo todo: cada jogo vale para quem era dono na hora dele.`}
+            : `Rodada ${current.number} em andamento. O mercado fecha no 1º jogo do dia e reabre 3h depois do início do último. Cada jogo vale para quem era dono na hora dele.`}
         </p>
 
         {isAdmin && (

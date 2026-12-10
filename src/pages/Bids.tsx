@@ -5,7 +5,7 @@ import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
-import { isMarketOpen, useRounds } from '@/store/rounds'
+import { useMarket } from '@/store/games'
 import type { BidStatus } from '@/types'
 import { hoops } from '@/lib/money'
 
@@ -27,7 +27,7 @@ export default function Bids() {
   const { profiles, load: loadRoster } = useRoster()
   const { players, load: loadPlayers } = usePlayers()
   const [actionError, setActionError] = useState<string | null>(null)
-  const marketOpen = useRounds((s) => isMarketOpen(s.rounds))
+  const marketOpen = useMarket().open
 
   useEffect(() => {
     void loadRoster()

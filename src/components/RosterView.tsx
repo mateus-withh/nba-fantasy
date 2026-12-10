@@ -16,7 +16,8 @@ import type { PlayerInsight, StatRow } from '@/lib/rosterInsights'
 import { currentRound } from '@/lib/schedule'
 import { supabase } from '@/lib/supabase'
 import { useGames } from '@/store/games'
-import { isMarketOpen, useRounds } from '@/store/rounds'
+import { useRounds } from '@/store/rounds'
+import { useMarket } from '@/store/games'
 import { lastDeltas, usePrices } from '@/store/prices'
 import type { SlotKey } from '@/types'
 
@@ -30,7 +31,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
   const { slots, wallets, sell } = useRoster()
   const players = usePlayers((s) => s.players)
   const bids = useBids((s) => s.bids)
-  const marketOpen = useRounds((s) => isMarketOpen(s.rounds))
+  const marketOpen = useMarket().open
   const deltas = lastDeltas(usePrices((s) => s.changes))
   const [active, setActive] = useState(0)
   const rounds = useRounds((s) => s.rounds)

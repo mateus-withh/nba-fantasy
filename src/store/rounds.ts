@@ -6,11 +6,6 @@ import { usePrices } from '@/store/prices'
 import type { GameStat } from '@/lib/importStats'
 import type { GameOwner, Round, RoundScore, RoundStat } from '@/types'
 
-// O mercado fica aberto o tempo todo: cada jogo pontua para quem era dono na hora dele
-export function isMarketOpen(_rounds?: Round[]) {
-  return true
-}
-
 export function roundStatus(r: Round) {
   return r.status === 'closed' ? 'Fechada' : 'Em andamento'
 }

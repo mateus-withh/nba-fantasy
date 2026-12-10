@@ -9,7 +9,8 @@ import { addDays, currentRound, playsIn, todayISO } from '@/lib/schedule'
 import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
-import { useGames } from '@/store/games'
+import { useGames, useMarket } from '@/store/games'
+import { marketText } from '@/lib/market'
 import { usePlayers } from '@/store/players'
 import { usePrices } from '@/store/prices'
 import { useRoster } from '@/store/roster'
@@ -71,6 +72,7 @@ export default function Dashboard() {
   }, [roundId, loadRound])
 
   const today = todayISO()
+  const market = useMarket()
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
   const ownerOf = useMemo(() => new Map(slots.map((s) => [s.player_id, s.user_id])), [slots])
 
@@ -153,7 +155,7 @@ export default function Dashboard() {
                 Rodada {round.number}
               </span>
               <span className="text-sm text-muted">
-                Mercado aberto · semana de {short(round.starts_on)} a {short(addDays(round.starts_on, 6))}
+                {marketText(market)} · semana de {short(round.starts_on)} a {short(addDays(round.starts_on, 6))}
               </span>
             </>
           ) : (

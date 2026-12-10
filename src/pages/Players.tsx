@@ -17,7 +17,9 @@ import { useAuth } from '@/store/auth'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
 import { useBids } from '@/store/bids'
-import { isMarketOpen, useRounds } from '@/store/rounds'
+import { useRounds } from '@/store/rounds'
+import { useMarket } from '@/store/games'
+import { marketText } from '@/lib/market'
 import { lastDeltas, usePrices } from '@/store/prices'
 import { POSITIONS } from '@/lib/importPlayers'
 import { hoops } from '@/lib/money'
@@ -29,7 +31,8 @@ export default function Players() {
   const { players, loading, error, load, setActive } = usePlayers()
   const { profiles, wallets, slots, load: loadRoster, buy } = useRoster()
   const bids = useBids((s) => s.bids)
-  const marketOpen = useRounds((s) => isMarketOpen(s.rounds))
+  const market = useMarket()
+  const marketOpen = market.open
   const rounds = useRounds((s) => s.rounds)
   const games = useGames((s) => s.games)
   const gamesByTeam = gamesPerTeam(games, currentRound(rounds))
@@ -116,7 +119,7 @@ export default function Players() {
         {!marketOpen && (
           <div role="status" className="card mt-4 flex items-center gap-3 border-down/40 px-4 py-3 text-sm">
             <Lock size={16} className="shrink-0 text-down" aria-hidden />
-            Mercado fechado: rodada em andamento. Compras, vendas e lances voltam quando a rodada fechar.
+            {marketText(market)}. Compras, vendas e aceite de lances ficam travados enquanto os jogos do dia acontecem.
           </div>
         )}
 

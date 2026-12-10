@@ -20,7 +20,9 @@ import { usePlayers } from '@/store/players'
 import { usePlayerStats } from '@/store/playerStats'
 import { usePrices } from '@/store/prices'
 import { useRoster } from '@/store/roster'
-import { isMarketOpen, useRounds } from '@/store/rounds'
+import { useRounds } from '@/store/rounds'
+import { useMarket } from '@/store/games'
+import { marketText } from '@/lib/market'
 import { useScoring } from '@/store/scoring'
 import type { Round, RoundStat, SlotKey } from '@/types'
 
@@ -244,7 +246,8 @@ export default function PlayerDetail() {
   const [perGame, setPerGame] = useState(false)
   const [bidding, setBidding] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
-  const marketOpen = isMarketOpen(rounds)
+  const market = useMarket()
+  const marketOpen = market.open
 
   useEffect(() => {
     void loadPlayers()
@@ -339,7 +342,7 @@ export default function PlayerDetail() {
       <section className="card p-5">
         <h3 className="font-display text-xl">Negociar</h3>
         <p className="mt-2 text-sm text-muted">
-          Mercado aberto. Você leva os pontos dos jogos que começarem depois da compra.
+          {marketText(market)}. Você leva os pontos dos jogos que começarem depois da compra.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {!ownerId && player.active && (

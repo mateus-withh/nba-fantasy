@@ -26,6 +26,7 @@ export default function ScheduleImport() {
     const prev = tz
     setTz(value)
     const { error } = await supabase.from('app_settings').update({ tipoff_tz: value }).eq('id', true)
+    if (!error) void useGames.getState().load()
     if (error) {
       setTz(prev)
       setErrors(['Não foi possível salvar o fuso. Rode o fase13.sql no Supabase.'])
@@ -82,8 +83,8 @@ export default function ScheduleImport() {
             <option value="America/Sao_Paulo">Horário de Brasília</option>
           </select>
           <span className="text-muted">
-            O horário de cada jogo é o limite da compra: quem compra o jogador depois que o jogo começa não leva os
-            pontos dele. Jogo sem horário vale até 12:00 do dia.
+            O mercado fecha no primeiro jogo de cada dia e reabre 3 horas depois do início do último. Dia sem horário
+            no calendário fica com o mercado aberto.
           </span>
         </label>
         <button type="button" onClick={download} className="link">
