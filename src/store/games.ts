@@ -3,18 +3,22 @@ import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import type { GameInput } from '@/lib/schedule'
 import { marketState } from '@/lib/market'
+import type { MarketMode } from '@/lib/market'
 import type { Game } from '@/types'
 
 interface GamesState {
   games: Game[]
   tz: string
+  mode: MarketMode
   load: () => Promise<void>
+  setMode: (mode: MarketMode) => Promise<string | null>
   importMany: (rows: GameInput[]) => Promise<string | null>
 }
 
 export const useGames = create<GamesState>((set, get) => ({
   games: [],
   tz: 'America/New_York',
+  mode: 'auto',
 
   load: async () => {
     const all: Game[] = []
@@ -28,8 +32,16 @@ export const useGames = create<GamesState>((set, get) => ({
       all.push(...((data as Game[] | null) ?? []))
       if (!data || data.length < 1000) break
     }
-    const { data: cfg } = await supabase.from('app_settings').select('tipoff_tz').eq('id', true).maybeSingle()
-    set({ games: all, tz: (cfg as { tipoff_tz: string } | null)?.tipoff_tz ?? get().tz })
+    const { data } = await supabase.from('app_settings').select('*').eq('id', true).maybeSingle()
+    const cfg = data as { tipoff_tz?: string; market_mode?: MarketMode } | null
+    set({ games: all, tz: cfg?.tipoff_tz ?? get().tz, mode: cfg?.market_mode ?? 'auto' })
+  },
+
+  setMode: async (mode) => {
+    const { error } = await supabase.from('app_settings').update({ market_mode: mode }).eq('id', true)
+    if (error) return 'Não foi possível mudar o mercado. Rode o fase15.sql no Supabase.'
+    set({ mode })
+    return null
   },
 
   importMany: async (rows) => {
@@ -48,10 +60,11 @@ export const useGames = create<GamesState>((set, get) => ({
 export function useMarket() {
   const games = useGames((s) => s.games)
   const tz = useGames((s) => s.tz)
+  const mode = useGames((s) => s.mode)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(i)
   }, [])
-  return useMemo(() => marketState(games, tz, new Date(now)), [games, tz, now])
+  return useMemo(() => marketState(games, tz, new Date(now), mode), [games, tz, mode, now])
 }

@@ -23,6 +23,7 @@ const RELOAD: Record<string, () => Promise<void>> = {
   teams: () => useTeams.getState().load(),
   player_transfers: () => useTeams.getState().load(),
   games: () => useGames.getState().load(),
+  app_settings: () => useGames.getState().load(),
   game_logs: () => useRounds.getState().reloadOwners(),
   ownership_periods: () => useRounds.getState().reloadOwners(),
 }
