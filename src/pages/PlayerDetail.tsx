@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
+import { Coins, Gauge, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import Shell from '@/components/Shell'
 import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
@@ -8,6 +8,9 @@ import BidForm from '@/components/BidForm'
 import TransferPanel from '@/components/TransferPanel'
 import BackLink from '@/components/BackLink'
 import NextGames from '@/components/NextGames'
+import { GameTable, ScoreCards, withOpponents } from '@/components/RecentGames'
+import { teamColor } from '@/lib/teamColors'
+import { useGames } from '@/store/games'
 import { fmtDate } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
 import { initialsOf, splitName } from '@/lib/names'
@@ -241,7 +244,8 @@ export default function PlayerDetail() {
   const { rounds, load: loadRounds } = useRounds()
   const changes = usePrices((s) => s.changes)
   const bids = useBids((s) => s.bids)
-  const { stats, load: loadStats } = usePlayerStats()
+  const { stats, recent, loadRecent, load: loadStats } = usePlayerStats()
+  const calendar = useGames((s) => s.games)
   const { weights, load: loadWeights } = useScoring()
   const [perGame, setPerGame] = useState(false)
   const [bidding, setBidding] = useState(false)
@@ -254,8 +258,9 @@ export default function PlayerDetail() {
     void loadRoster()
     void loadRounds()
     void loadStats(id)
+    void loadRecent(id)
     void loadWeights()
-  }, [id, loadPlayers, loadRoster, loadRounds, loadStats, loadWeights])
+  }, [id, loadPlayers, loadRoster, loadRounds, loadStats, loadRecent, loadWeights])
 
   const player = players.find((p) => p.id === id)
   if (!player) {
@@ -336,6 +341,8 @@ export default function PlayerDetail() {
   const pricePct = Math.max(0, Math.min(1, (player.price - 3000) / 9000))
   const [first, last] = splitName(player.name)
   const teamName = teamInfo(player.nba_team)?.name ?? player.nba_team
+  const lines = withOpponents(recent, calendar, player.nba_team)
+  const names = new Map(profiles.map((p) => [p.id, p.display_name]))
 
   const negotiate = (cls: string) => (
     <div className={cls}>
@@ -401,54 +408,75 @@ export default function PlayerDetail() {
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="flex min-w-0 flex-col gap-4">
-            {/* Herói: foto grande, nome, time e números principais */}
-            <section className="card relative grid overflow-hidden md:grid-cols-[22rem_1fr]">
-              <div className="relative h-[23rem] overflow-hidden md:h-auto md:min-h-[24rem]">
-                <div aria-hidden className="absolute inset-x-6 bottom-0 top-10 rounded-full bg-raised/50" />
-                <HeroPhoto
-                  key={player.id}
-                  srcs={player.nba_id ? headshotSources(player.nba_id, true) : []}
-                  initials={initialsOf(player.name)}
-                />
-              </div>
-              <div className="relative flex flex-col justify-between p-6 md:py-9">
-                <span
-                  aria-hidden
-                  className="font-display pointer-events-none absolute right-5 top-3 select-none text-[8rem] text-fg/5"
-                >
-                  {posLabel(player)}
-                </span>
-                <div className="relative">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                    {positionsOf(player).map((p) => SLOT_LABEL[p]).join(' / ')}
-                  </span>
-                  <h1 className="font-display mt-1 text-5xl leading-none">
-                    {first}
-                    <br />
-                    {last}
-                  </h1>
-                  <div className="mt-4 flex items-center gap-3">
-                    <TeamLogo key={player.nba_team} abbr={player.nba_team} size={40} />
-                    <span className="font-medium">{teamName}</span>
+            {/* Herói: foto, nome grande, selos e placares das últimas partidas */}
+            <section className="card relative overflow-hidden">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0"
+                style={{ background: `radial-gradient(circle at 16% 45%, ${teamColor(player.nba_team)}99, transparent 55%)` }}
+              />
+              <span
+                aria-hidden
+                className="font-display pointer-events-none absolute right-5 top-2 select-none text-[9rem] font-extrabold leading-none text-fg/[0.04]"
+              >
+                {posLabel(player)}
+              </span>
+              <div className="relative grid md:grid-cols-[18rem_1fr]">
+                <div className="relative h-[22rem] overflow-hidden md:h-auto md:min-h-[26rem]">
+                  <div aria-hidden className="absolute inset-x-8 bottom-0 top-14 rounded-full bg-raised/40" />
+                  <HeroPhoto
+                    key={player.id}
+                    srcs={player.nba_id ? headshotSources(player.nba_id, true) : []}
+                    initials={initialsOf(player.name)}
+                  />
+                </div>
+                <div className="flex flex-col gap-5 p-6 md:py-8 md:pl-2">
+                  <div>
+                    <span className="inline-flex overflow-hidden rounded-md border border-line text-[11px] font-bold tracking-wider">
+                      {positionsOf(player).map((p, i) => (
+                        <i key={p} className={`px-2.5 py-1 not-italic ${i === 0 ? 'bg-white text-accent-ink' : 'bg-black/30 text-fg/80'}`}>
+                          {p}
+                        </i>
+                      ))}
+                    </span>
+                    <h1 className="font-display mt-2 text-5xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl">
+                      {first}
+                      <br />
+                      {last}
+                    </h1>
+                    <div className="mt-3 flex items-center gap-2.5 text-sm text-muted">
+                      <TeamLogo key={player.nba_team} abbr={player.nba_team} size={28} />
+                      {teamName}
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-3 gap-3">
+                    {[
+                      { icon: Coins, label: 'Preço (Hoops)', value: dec(player.price, 0), sub: lastChange ? `${lastChange.new_price - lastChange.old_price >= 0 ? '▲' : '▼'} ${hoops(Math.abs(lastChange.new_price - lastChange.old_price))}` : 'sem variação' },
+                      { icon: Trophy, label: 'Jogos', value: String(games), sub: 'nas rodadas' },
+                      { icon: Gauge, label: 'Fantasy/jogo', value: games ? dec(avg, 1) : '—', sub: last3Games ? `últ. 3: ${dec(last3Avg, 1)}` : 'sem dados' },
+                    ].map(({ icon: Icon, label, value, sub }) => (
+                      <div key={label} className="rounded-2xl border border-line bg-white/[0.07] px-3 py-3 text-center backdrop-blur-sm">
+                        <Icon size={16} className="mx-auto text-accent" aria-hidden />
+                        <dd className="num mt-1 text-xl font-extrabold leading-tight">{value}</dd>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</dt>
+                        <p className="mt-0.5 text-[10px] text-muted">{sub}</p>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <div>
+                    <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Últimas partidas</h2>
+                    <ScoreCards player={player} lines={lines} me={me} names={names} />
                   </div>
                 </div>
-                <dl className="relative mt-8 flex flex-wrap gap-y-3">
-                  {[
-                    ['Preço atual', hoops(player.price)],
-                    ['Jogos', String(games)],
-                    ['Fantasy por jogo', games ? dec(avg, 2) : '—'],
-                    ['Últimas 3 rodadas', last3Games ? dec(last3Avg, 2) : '—'],
-                  ].map(([label, value], i) => (
-                    <div key={label} className={`pr-5 text-[11px] text-muted ${i ? 'border-l border-line pl-5' : ''}`}>
-                      <dd className="num text-base font-bold text-fg">{value}</dd>
-                      <dt>{label}</dt>
-                    </div>
-                  ))}
-                </dl>
               </div>
             </section>
 
             {negotiate('lg:hidden')}
+
+            <GameTable player={player} lines={lines} me={me} names={names} avg={avg} />
+
 
             {/* Indicadores com minigráficos */}
             {played.length > 0 && (

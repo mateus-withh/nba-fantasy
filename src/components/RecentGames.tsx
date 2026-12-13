@@ -1,0 +1,154 @@
+import TeamLogo from '@/components/TeamLogo'
+import { playsIn } from '@/lib/schedule'
+import type { Game, GameOwner, Player } from '@/types'
+
+const dec = (n: number, d: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
+const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+
+export interface GameLine extends GameOwner {
+  opp: string | null
+  home: boolean
+}
+
+/** Junta cada partida lançada com o adversário do calendário (se o jogo estiver cadastrado) */
+export function withOpponents(recent: GameOwner[], games: Game[], team: string): GameLine[] {
+  return recent.map((g) => {
+    const match = games.find((x) => x.game_date === g.game_date && playsIn(x, team))
+    return {
+      ...g,
+      opp: match ? (match.home === team ? match.away : match.home) : null,
+      home: match ? match.home === team : true,
+    }
+  })
+}
+
+export function ownerLabel(g: GameOwner, me: string | undefined, names: Map<string, string>) {
+  if (!g.user_id) return 'Sem dono'
+  if (g.user_id === me) return 'Você'
+  return names.get(g.user_id) ?? 'Outro'
+}
+
+/** Placares grandes das últimas partidas (o número grande é o fantasy do jogo) */
+export function ScoreCards({
+  player,
+  lines,
+  me,
+  names,
+}: {
+  player: Player
+  lines: GameLine[]
+  me: string | undefined
+  names: Map<string, string>
+}) {
+  if (lines.length === 0) {
+    return (
+      <p className="rounded-2xl border border-line bg-white/5 p-4 text-sm text-muted">
+        Nenhuma partida lançada ainda. Elas aparecem aqui quando você importar os jogos de um dia.
+      </p>
+    )
+  }
+  return (
+    <ul className="grid gap-2.5">
+      {lines.slice(0, 3).map((g) => (
+        <li
+          key={g.game_log_id}
+          className="relative grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-gradient-to-r from-white/10 to-white/[0.03] px-4 py-2.5"
+        >
+          <TeamLogo key={player.nba_team} abbr={player.nba_team} size={40} />
+          <div className="text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
+              {day(g.game_date)} · {g.opp ? `${g.home ? 'vs' : '@'} ${g.opp}` : 'jogo'} · {ownerLabel(g, me, names)}
+            </p>
+            <p className="num font-display text-4xl font-extrabold leading-none tracking-wider drop-shadow-[0_0_14px_rgb(169_187_255/0.55)]">
+              {dec(g.fantasy, 1)}
+            </p>
+            <p className="mt-1 text-[11px] text-muted">
+              {g.points} PTS · {g.rebounds} REB · {g.assists} AST
+            </p>
+          </div>
+          {g.opp ? <TeamLogo key={g.opp} abbr={g.opp} size={40} /> : <span />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Tabela das últimas partidas, embaixo do herói */
+export function GameTable({
+  player,
+  lines,
+  me,
+  names,
+  avg,
+}: {
+  player: Player
+  lines: GameLine[]
+  me: string | undefined
+  names: Map<string, string>
+  avg: number
+}) {
+  if (lines.length === 0) return null
+  const cols = [
+    ['points', 'PTS'],
+    ['rebounds', 'REB'],
+    ['assists', 'AST'],
+    ['steals', 'STL'],
+    ['blocks', 'BLK'],
+    ['turnovers', 'TOV'],
+  ] as const
+  return (
+    <section className="card p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-xl">Últimas partidas</h2>
+        <span className="text-xs text-muted">Pontos fantasy da vaga em que ele estava no elenco do dono</span>
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[40rem] border-separate border-spacing-y-1.5 text-sm">
+          <thead>
+            <tr className="text-left">
+              <th className="px-3 pb-1">Data</th>
+              <th className="px-3 pb-1">Jogo</th>
+              <th className="px-3 pb-1 text-right">Fantasy</th>
+              {cols.map(([, label]) => (
+                <th key={label} className="px-3 pb-1 text-right">
+                  {label}
+                </th>
+              ))}
+              <th className="px-3 pb-1">Dono</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((g) => (
+              <tr key={g.game_log_id} className="bg-white/[0.06]">
+                <td className="num rounded-l-xl px-3 py-2.5">{day(g.game_date)}</td>
+                <td className="px-3 py-2.5">
+                  <span className="flex items-center gap-2">
+                    <TeamLogo key={player.nba_team} abbr={player.nba_team} size={22} />
+                    <span className="text-xs text-muted">{g.home ? 'vs' : '@'}</span>
+                    {g.opp ? (
+                      <>
+                        <TeamLogo key={g.opp} abbr={g.opp} size={22} />
+                        <span className="text-xs">{g.opp}</span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </span>
+                </td>
+                <td className={`num px-3 py-2.5 text-right font-bold ${g.fantasy >= avg ? 'text-up' : ''}`}>{dec(g.fantasy, 2)}</td>
+                {cols.map(([k]) => (
+                  <td key={k} className="num px-3 py-2.5 text-right">
+                    {g[k]}
+                  </td>
+                ))}
+                <td className="rounded-r-xl px-3 py-2.5 text-xs">
+                  <span className={g.user_id === me ? 'font-semibold text-accent' : 'text-muted'}>{ownerLabel(g, me, names)}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
