@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import RosterDeck, { canSwap } from '@/components/RosterDeck'
+import RosterDeck from '@/components/RosterDeck'
 import Delta from '@/components/Delta'
 import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import { hoops } from '@/lib/money'
@@ -99,15 +99,13 @@ export default function RosterView({ userId, editable, onError }: Props) {
     onError?.(await sell(s))
   }
 
-  async function doMove(to: SlotKey, from: SlotKey = slot) {
+  async function doMove(to: SlotKey, from: SlotKey) {
     const err = await move(from, to)
     onError?.(err)
     if (!err) setActive(SLOTS.indexOf(to))
   }
 
   // Vagas para onde esse jogador pode ir (vazias ou trocando com outro que também joga na vaga atual)
-  const targets = player ? SLOTS.filter((s) => canSwap(byslot, slot, s)) : []
-
   const figures: [string, number][] = [
     ['Caixa', cash],
     ['Reservado em lances', reserved],
@@ -175,26 +173,6 @@ export default function RosterView({ userId, editable, onError }: Props) {
               <button className="btn btn-sm" disabled={!marketOpen} onClick={() => void doSell(slot)}>
                 Vender por {hoops(player.price)}
               </button>
-              {targets.length > 0 && (
-                <select
-                  className="input w-auto text-sm"
-                  aria-label="Mudar de vaga"
-                  disabled={!marketOpen}
-                  value=""
-                  onChange={(e) => void doMove(e.target.value as SlotKey)}
-                >
-                  <option value="">Mudar de vaga…</option>
-                  {targets.map((s) => {
-                    const other = byId.get(mine.get(s) ?? '')
-                    return (
-                      <option key={s} value={s}>
-                        {SLOT_LABEL[s]}
-                        {other ? ` (troca com ${other.name})` : ''}
-                      </option>
-                    )
-                  })}
-                </select>
-              )}
             </div>
           ) : (
             <Link to="/jogadores" className="btn btn-sm">

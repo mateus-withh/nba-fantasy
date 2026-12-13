@@ -27,7 +27,7 @@ export default function Roster() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-4xl px-5 py-8">
+      <main className="mx-auto max-w-7xl px-5 py-8">
         <h1 className="font-display text-4xl">Elenco</h1>
 
         <div className="mt-4 flex flex-wrap gap-2">
