@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Carousel from '@/components/Carousel'
-import type { CarouselItem } from '@/components/Carousel'
+import RosterDeck, { canSwap } from '@/components/RosterDeck'
 import Delta from '@/components/Delta'
-import { SLOTS, SLOT_LABEL, canPlay } from '@/lib/slots'
+import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import { hoops } from '@/lib/money'
-import { headshotSources } from '@/lib/photos'
-import { initialsOf, splitName } from '@/lib/names'
 import { useRoster } from '@/store/roster'
 import { usePlayers } from '@/store/players'
 import { useBids } from '@/store/bids'
@@ -19,7 +16,7 @@ import { useGames } from '@/store/games'
 import { useRounds } from '@/store/rounds'
 import { useMarket } from '@/store/games'
 import { lastDeltas, usePrices } from '@/store/prices'
-import type { SlotKey } from '@/types'
+import type { Player, SlotKey } from '@/types'
 
 interface Props {
   userId: string
@@ -81,53 +78,35 @@ export default function RosterView({ userId, editable, onError }: Props) {
     insights.set(slotKey, buildInsight(p, stats, rounds, round, games, counted))
   }
 
-  const items: CarouselItem[] = SLOTS.map((slot) => {
-    const player = byId.get(mine.get(slot) ?? '')
-    if (!player) {
-      return {
-        key: slot,
-        first: SLOT_LABEL[slot],
-        last: 'Vaga livre',
-        label: SLOT_LABEL[slot],
-        srcs: [],
-        initials: slot === 'SIXTH' ? '6º' : slot,
-        empty: true,
-      }
-    }
-    const [first, last] = splitName(player.name)
-    return {
-      key: slot,
-      first,
-      last,
-      team: player.nba_team,
-      label: SLOT_LABEL[slot],
-      srcs: player.nba_id ? headshotSources(player.nba_id, true) : [],
-      initials: initialsOf(player.name),
-    }
-  })
+  const byslot = new Map<SlotKey, Player | undefined>(SLOTS.map((k) => [k, byId.get(mine.get(k) ?? '')]))
+  const avgs = new Map<SlotKey, number | null>(SLOTS.map((k) => [k, insights.get(k)?.avg ?? null]))
 
   const slot = SLOTS[active]
   const player = byId.get(mine.get(slot) ?? '')
   const go = (d: number) => setActive((active + d + SLOTS.length) % SLOTS.length)
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.key === 'ArrowRight') setActive((a) => (a + 1) % SLOTS.length)
+      if (e.key === 'ArrowLeft') setActive((a) => (a + SLOTS.length - 1) % SLOTS.length)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
 
   async function doSell(s: SlotKey) {
     onError?.(await sell(s))
   }
 
-  async function doMove(to: SlotKey) {
-    const err = await move(slot, to)
+  async function doMove(to: SlotKey, from: SlotKey = slot) {
+    const err = await move(from, to)
     onError?.(err)
     if (!err) setActive(SLOTS.indexOf(to))
   }
 
   // Vagas para onde esse jogador pode ir (vazias ou trocando com outro que também joga na vaga atual)
-  const targets = player
-    ? SLOTS.filter((s) => {
-        if (s === slot || !canPlay(player, s)) return false
-        const other = byId.get(mine.get(s) ?? '')
-        return !other || canPlay(other, slot)
-      })
-    : []
+  const targets = player ? SLOTS.filter((s) => canSwap(byslot, slot, s)) : []
 
   const figures: [string, number][] = [
     ['Caixa', cash],
@@ -148,7 +127,21 @@ export default function RosterView({ userId, editable, onError }: Props) {
       </dl>
 
       <div className="mt-6">
-        <Carousel items={items} active={active} onChange={setActive} />
+        <RosterDeck
+          byslot={byslot}
+          avgs={avgs}
+          active={active}
+          onChange={setActive}
+          draggable={!!editable && marketOpen}
+          onMove={(from, to) => void doMove(to, from)}
+        />
+        {editable && (
+          <p className="mt-3 text-center text-xs text-muted">
+            {marketOpen
+              ? 'Arraste uma carta para outra vaga para trocar de posição (só vagas compatíveis).'
+              : 'Mercado fechado: não dá para trocar jogadores de vaga agora.'}
+          </p>
+        )}
       </div>
 
       <div className="mt-1 flex items-center justify-center gap-4">

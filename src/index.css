@@ -400,3 +400,213 @@
     }
   }
 }
+
+/* ---------- Cartas do elenco (arrastar e soltar) ---------- */
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 820px) {
+  .deck-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.deck-card {
+  --tc: #1e2b9a;
+  position: relative;
+  aspect-ratio: 3 / 4.3;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: #0a1150;
+  filter: saturate(0.75) brightness(0.82);
+  transition: transform 0.18s, border-color 0.18s, filter 0.18s, box-shadow 0.18s, opacity 0.18s;
+}
+.deck-card[draggable="true"] {
+  cursor: grab;
+}
+.deck-card:hover {
+  filter: none;
+  transform: translateY(-3px);
+}
+.deck-card.is-active {
+  filter: none;
+  transform: translateY(-6px);
+  border-color: #fff;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.5), 0 0 0 3px var(--tc);
+}
+.deck-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.96);
+}
+.deck-card.drop-ok {
+  filter: none;
+  border-color: var(--color-up);
+  border-style: dashed;
+  animation: deck-pulse 1s ease-in-out infinite;
+}
+.deck-card.drop-over {
+  transform: translateY(-6px) scale(1.04);
+  border-style: solid;
+  box-shadow: 0 0 0 4px rgb(110 231 183 / 0.45), 0 16px 34px rgb(0 0 0 / 0.5);
+}
+.deck-card.drop-no {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+@keyframes deck-pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgb(110 231 183 / 0.25);
+  }
+}
+.deck-card.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: none;
+  background: rgb(255 255 255 / 0.05);
+  border: 2px dashed var(--color-line);
+}
+.deck-card.is-empty.is-active {
+  border-style: solid;
+}
+.deck-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.deck-empty b {
+  font-size: 30px;
+  font-weight: 800;
+  opacity: 0.5;
+}
+.deck-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(170deg, var(--tc) 0%, color-mix(in srgb, var(--tc) 40%, #050a33) 55%, #050a33 100%);
+}
+.deck-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 28%, rgb(255 255 255 / 0.22), transparent 55%);
+}
+.deck-photo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16%;
+  height: 56%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.deck-photo img {
+  width: 140%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 8%;
+  pointer-events: none;
+}
+.deck-initials {
+  align-self: center;
+  font-size: 40px;
+  font-weight: 800;
+  opacity: 0.4;
+}
+.deck-slot {
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.45);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.deck-avg {
+  position: absolute;
+  right: 9px;
+  top: 6px;
+  text-align: center;
+  line-height: 1;
+}
+.deck-avg b {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+}
+.deck-avg i {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  opacity: 0.8;
+}
+.deck-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 6px 8px;
+  background: linear-gradient(0deg, rgb(3 7 40 / 0.96) 55%, transparent);
+  text-align: center;
+}
+.deck-first {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  opacity: 0.85;
+}
+.deck-last {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.deck-pos {
+  display: inline-flex;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.deck-pos i {
+  padding: 2px 7px;
+  font-style: normal;
+  background: rgb(0 0 0 / 0.4);
+  color: rgb(255 255 255 / 0.7);
+}
+.deck-pos i.play {
+  background: #fff;
+  color: #0b1356;
+}
