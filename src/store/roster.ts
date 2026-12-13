@@ -10,6 +10,7 @@ interface RosterState {
   load: () => Promise<void>
   buy: (playerId: string, slot: SlotKey) => Promise<string | null>
   sell: (slot: SlotKey) => Promise<string | null>
+  move: (from: SlotKey, to: SlotKey) => Promise<string | null>
 }
 
 export function message(e: { code?: string; message: string }) {
@@ -40,6 +41,12 @@ export const useRoster = create<RosterState>((set, get) => ({
 
   buy: async (playerId, slot) => {
     const { error } = await supabase.rpc('buy_player', { p_player: playerId, p_slot: slot })
+    await get().load()
+    return error ? message(error) : null
+  },
+
+  move: async (from, to) => {
+    const { error } = await supabase.rpc('move_slot', { p_from: from, p_to: to })
     await get().load()
     return error ? message(error) : null
   },

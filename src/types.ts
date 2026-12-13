@@ -14,6 +14,7 @@ export interface Player {
   name: string
   nba_team: string
   position: Position
+  position2: Position | null
   price: number
   nba_id: number | null
   active: boolean

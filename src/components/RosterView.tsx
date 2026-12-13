@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Carousel from '@/components/Carousel'
 import type { CarouselItem } from '@/components/Carousel'
 import Delta from '@/components/Delta'
-import { SLOTS, SLOT_LABEL } from '@/lib/slots'
+import { SLOTS, SLOT_LABEL, canPlay } from '@/lib/slots'
 import { hoops } from '@/lib/money'
 import { headshotSources } from '@/lib/photos'
 import { initialsOf, splitName } from '@/lib/names'
@@ -28,7 +28,7 @@ interface Props {
 }
 
 export default function RosterView({ userId, editable, onError }: Props) {
-  const { slots, wallets, sell } = useRoster()
+  const { slots, wallets, sell, move } = useRoster()
   const players = usePlayers((s) => s.players)
   const bids = useBids((s) => s.bids)
   const marketOpen = useMarket().open
@@ -114,6 +114,21 @@ export default function RosterView({ userId, editable, onError }: Props) {
     onError?.(await sell(s))
   }
 
+  async function doMove(to: SlotKey) {
+    const err = await move(slot, to)
+    onError?.(err)
+    if (!err) setActive(SLOTS.indexOf(to))
+  }
+
+  // Vagas para onde esse jogador pode ir (vazias ou trocando com outro que também joga na vaga atual)
+  const targets = player
+    ? SLOTS.filter((s) => {
+        if (s === slot || !canPlay(player, s)) return false
+        const other = byId.get(mine.get(s) ?? '')
+        return !other || canPlay(other, slot)
+      })
+    : []
+
   const figures: [string, number][] = [
     ['Caixa', cash],
     ['Reservado em lances', reserved],
@@ -163,9 +178,31 @@ export default function RosterView({ userId, editable, onError }: Props) {
       {editable && (
         <div className="mt-4 text-center">
           {player ? (
-            <button className="btn btn-sm" disabled={!marketOpen} onClick={() => void doSell(slot)}>
-              Vender por {hoops(player.price)}
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button className="btn btn-sm" disabled={!marketOpen} onClick={() => void doSell(slot)}>
+                Vender por {hoops(player.price)}
+              </button>
+              {targets.length > 0 && (
+                <select
+                  className="input w-auto text-sm"
+                  aria-label="Mudar de vaga"
+                  disabled={!marketOpen}
+                  value=""
+                  onChange={(e) => void doMove(e.target.value as SlotKey)}
+                >
+                  <option value="">Mudar de vaga…</option>
+                  {targets.map((s) => {
+                    const other = byId.get(mine.get(s) ?? '')
+                    return (
+                      <option key={s} value={s}>
+                        {SLOT_LABEL[s]}
+                        {other ? ` (troca com ${other.name})` : ''}
+                      </option>
+                    )
+                  })}
+                </select>
+              )}
+            </div>
           ) : (
             <Link to="/jogadores" className="btn btn-sm">
               Ir ao mercado

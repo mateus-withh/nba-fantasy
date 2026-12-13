@@ -12,7 +12,7 @@ import { fmtDate } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
 import { initialsOf, splitName } from '@/lib/names'
 import { headshotSources } from '@/lib/photos'
-import { SLOT_LABEL } from '@/lib/slots'
+import { SLOT_LABEL, posLabel, positionsOf } from '@/lib/slots'
 import { teamInfo } from '@/lib/teams'
 import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
@@ -347,13 +347,16 @@ export default function PlayerDetail() {
         <div className="mt-4 flex flex-wrap gap-2">
           {!ownerId && player.active && (
             <>
-              <button
-                className="btn btn-sm"
-                disabled={!marketOpen || mySlots.has(player.position) || cash < player.price}
-                onClick={async () => setActionError(await buy(player.id, player.position))}
-              >
-                Comprar
-              </button>
+              {positionsOf(player).map((ps) => (
+                <button
+                  key={ps}
+                  className="btn btn-sm"
+                  disabled={!marketOpen || mySlots.has(ps) || cash < player.price}
+                  onClick={async () => setActionError(await buy(player.id, ps))}
+                >
+                  {player.position2 ? `Comprar ${ps}` : 'Comprar'}
+                </button>
+              ))}
               <button
                 className="btn-ghost btn-sm"
                 disabled={!marketOpen || mySlots.has('SIXTH') || cash < player.price}
@@ -413,11 +416,11 @@ export default function PlayerDetail() {
                   aria-hidden
                   className="font-display pointer-events-none absolute right-5 top-3 select-none text-[8rem] text-fg/5"
                 >
-                  {player.position}
+                  {posLabel(player)}
                 </span>
                 <div className="relative">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-                    {SLOT_LABEL[player.position]}
+                    {positionsOf(player).map((p) => SLOT_LABEL[p]).join(' / ')}
                   </span>
                   <h1 className="font-display mt-1 text-5xl leading-none">
                     {first}
@@ -566,7 +569,7 @@ export default function PlayerDetail() {
               <h3 className="font-display text-xl">Informações do jogador</h3>
               <div className="mt-2">
                 <Row label="Time">{teamName}</Row>
-                <Row label="Posição">{SLOT_LABEL[player.position]}</Row>
+                <Row label="Posição">{positionsOf(player).map((p) => SLOT_LABEL[p]).join(' / ')}</Row>
                 <Row label="Dono">{ownerText}</Row>
                 <Row label="Preço atual">{hoops(player.price)}</Row>
                 <Row label="Última variação">

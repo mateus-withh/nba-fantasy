@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
 import { useRoster } from '@/store/roster'
-import { SLOT_LABEL } from '@/lib/slots'
+import { SLOT_LABEL, posLabel, positionsOf } from '@/lib/slots'
 import { hoops } from '@/lib/money'
 import type { Player, SlotKey } from '@/types'
 
@@ -25,7 +25,7 @@ export default function BidForm({ player, onDone }: Props) {
     ...bids.filter((b) => b.bidder_id === me && b.status === 'open').map((b) => b.slot),
   ])
   const cash = wallets.find((w) => w.user_id === me)?.cash ?? 0
-  const options = ([player.position, 'SIXTH'] as SlotKey[]).filter((s) => !taken.has(s))
+  const options = ([...positionsOf(player), 'SIXTH'] as SlotKey[]).filter((s) => !taken.has(s))
 
   const [amount, setAmount] = useState(player.price)
   const [slot, setSlot] = useState<SlotKey | ''>(options[0] ?? '')
@@ -46,7 +46,7 @@ export default function BidForm({ player, onDone }: Props) {
   return (
     <form onSubmit={submit} className="mt-8 card p-4">
       <h2 className="font-semibold">
-        Lance por {player.name} ({player.nba_team}, {player.position}), preço atual {fmt(player.price)}
+        Lance por {player.name} ({player.nba_team}, {posLabel(player)}), preço atual {fmt(player.price)}
       </h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm">

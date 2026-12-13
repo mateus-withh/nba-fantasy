@@ -10,6 +10,7 @@ export interface PlayerInput {
   name: string
   nba_team: string
   position: Position
+  position2?: Position | null
   price: number
   nba_id?: number | null
 }
@@ -26,6 +27,7 @@ const KEYS: Record<string, string> = {
   nome: 'name', name: 'name',
   time: 'nba_team', team: 'nba_team', nba_team: 'nba_team',
   posicao: 'position', position: 'position',
+  posicao2: 'position2', position2: 'position2', posicao_2: 'position2', segunda_posicao: 'position2',
   preco: 'price', price: 'price', salario: 'price',
   nba_id: 'nba_id', id_nba: 'nba_id', idnba: 'nba_id', foto: 'nba_id',
 }
@@ -35,21 +37,26 @@ export function validateInput(raw: Record<string, unknown>): PlayerInput | strin
   const nba_team = canonTeam(String(raw.nba_team ?? ''))
   const position = String(raw.position ?? '').trim().toUpperCase() as Position
   const price = Number(raw.price)
+  const position2 = String(raw.position2 ?? '').trim().toUpperCase() as Position | ''
 
   if (!name) return 'Informe o nome do jogador.'
   if (!/^[A-Z]{2,4}$/.test(nba_team)) return `Time inválido (${nba_team || 'vazio'}). Use a sigla, como LAL.`
   if (!teamInfo(nba_team)) return `Time desconhecido (${nba_team}). Use a sigla de um time da NBA, como LAL.`
   if (!POSITIONS.includes(position)) return `Posição inválida (${position || 'vazia'}). Use PG, SG, SF, PF ou C.`
+  if (position2 && !POSITIONS.includes(position2)) return `Segunda posição inválida (${position2}). Use PG, SG, SF, PF ou C.`
+  if (position2 && position2 === position) return 'A segunda posição precisa ser diferente da primeira.'
   if (!Number.isInteger(price) || price < MIN_PRICE || price > MAX_PRICE || price % 100 !== 0) {
     return `Preço inválido. Use múltiplos de 100 entre ${MIN_PRICE} e ${MAX_PRICE} Hoops.`
   }
+  // Só mexe na 2ª posição se a coluna veio no arquivo (senão uma reimportação apagaria as já cadastradas)
+  const p2 = raw.position2 === undefined ? {} : { position2: position2 || null }
   const rawId = String(raw.nba_id ?? '').trim()
   if (rawId) {
     const nba_id = parseNbaId(rawId)
     if (!nba_id) return 'ID da NBA inválido. Use o número do link nba.com/player/ID/nome.'
-    return { name, nba_team, position, price, nba_id }
+    return { name, nba_team, position, ...p2, price, nba_id }
   }
-  return { name, nba_team, position, price }
+  return { name, nba_team, position, ...p2, price }
 }
 
 function normalizeKeys(obj: Record<string, unknown>) {

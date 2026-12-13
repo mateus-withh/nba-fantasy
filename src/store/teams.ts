@@ -8,6 +8,7 @@ interface TeamsState {
   transfers: PlayerTransfer[]
   load: () => Promise<void>
   transfer: (playerId: string, team: string, note: string) => Promise<string | null>
+  transferMany: (rows: { player_id: string; team: string; note: string }[]) => Promise<{ error: string | null; count: number }>
 }
 
 export const useTeams = create<TeamsState>((set, get) => ({
@@ -34,5 +35,15 @@ export const useTeams = create<TeamsState>((set, get) => ({
     if (error) return error.message || 'Não foi possível transferir. Tente de novo.'
     await Promise.all([usePlayers.getState().load(), get().load()])
     return null
+  },
+
+  transferMany: async (rows) => {
+    const { data, error } = await supabase.rpc('transfer_many', { p_rows: rows })
+    if (error) {
+      const text = error.message.includes('fase16') || error.code === '42883' ? 'Rode o fase16.sql no Supabase.' : error.message
+      return { error: text || 'Não foi possível transferir. Tente de novo.', count: 0 }
+    }
+    await Promise.all([usePlayers.getState().load(), get().load()])
+    return { error: null, count: Number(data ?? rows.length) }
   },
 }))

@@ -31,7 +31,7 @@ export default function ImportPanel() {
   return (
     <div className="mt-3 space-y-3 text-sm">
       <p>
-        Cole JSON ou CSV com as colunas nome, time, posicao e preco. Jogadores que já existem no mesmo time
+        Cole JSON ou CSV com as colunas nome, time, posicao e preco (e posicao2, opcional, para quem joga em duas posições). Jogadores que já existem no mesmo time
         têm a posição e o preço atualizados.
       </p>
       <input type="file" accept=".csv,.json,.txt" onChange={onFile} />

@@ -4,6 +4,8 @@ import { Lock, Search } from 'lucide-react'
 import Shell from '@/components/Shell'
 import PlayerForm from '@/components/PlayerForm'
 import ImportPanel from '@/components/ImportPanel'
+import TransferImport from '@/components/TransferImport'
+import { posLabel, positionsOf } from '@/lib/slots'
 import PhotoIdsPanel from '@/components/PhotoIdsPanel'
 import BidForm from '@/components/BidForm'
 import Delta from '@/components/Delta'
@@ -67,7 +69,7 @@ export default function Players() {
   const visible = players
     .filter(
       (p) =>
-        (pos === 'ALL' || p.position === pos) &&
+        (pos === 'ALL' || positionsOf(p).includes(pos)) &&
         (!team || p.nba_team === team) &&
         (!onlyFree || (p.active && !ownerOf.has(p.id))) &&
         (!canAfford || p.price <= cashNow) &&
@@ -138,6 +140,10 @@ export default function Players() {
                 <ImportPanel />
               </details>
               <details className="border-t border-line pt-4">
+                <summary className="font-semibold">Transferências e trades por CSV</summary>
+                <TransferImport />
+              </details>
+              <details className="border-t border-line pt-4">
                 <summary className="font-semibold">Fotos dos jogadores</summary>
                 <PhotoIdsPanel />
               </details>
@@ -153,7 +159,7 @@ export default function Players() {
           </button>
           {POSITIONS.map((p) => (
             <button key={p} className="chip" aria-pressed={pos === p} onClick={() => setPos(p)}>
-              {p} ({pool.filter((x) => x.position === p).length})
+              {p} ({pool.filter((x) => positionsOf(x).includes(p)).length})
             </button>
           ))}
           <button className="chip" aria-pressed={onlyFree} onClick={() => setOnlyFree(!onlyFree)}>
@@ -288,7 +294,7 @@ export default function Players() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="num rounded-sm bg-raised px-2 py-0.5 text-xs">{p.position}</span>
+                      <span className="num rounded-sm bg-raised px-2 py-0.5 text-xs">{posLabel(p)}</span>
                     </td>
                     <td className="num px-4 py-3 text-right">{hoops(p.price)}</td>
                     <td className="num px-4 py-3 text-right text-xs">
@@ -305,13 +311,16 @@ export default function Players() {
                       <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                         {!owner && p.active && (
                           <>
-                            <button
-                              className="btn btn-sm"
-                              disabled={!marketOpen || mySlots.has(p.position) || myCash < p.price}
-                              onClick={() => void purchase(p, p.position)}
-                            >
-                              Comprar
-                            </button>
+                            {positionsOf(p).map((ps) => (
+                              <button
+                                key={ps}
+                                className="btn btn-sm"
+                                disabled={!marketOpen || mySlots.has(ps) || myCash < p.price}
+                                onClick={() => void purchase(p, ps)}
+                              >
+                                {p.position2 ? `Comprar ${ps}` : 'Comprar'}
+                              </button>
+                            ))}
                             <button
                               className="btn-ghost btn-sm"
                               disabled={!marketOpen || mySlots.has('SIXTH') || myCash < p.price}
