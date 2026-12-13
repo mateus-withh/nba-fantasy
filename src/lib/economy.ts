@@ -22,3 +22,18 @@ export function incomeOf(points: number, eco: Economy) {
   const over = Math.max(p - eco.income_cap, 0)
   return Math.round(full * eco.income_per_point + over * eco.income_per_point * eco.income_over_factor)
 }
+
+/** Quem vendeu (venda direta) um jogador há menos de 24h e o compra de volta não paga taxa.
+ *  Vale uma vez: se o último movimento dele com esse jogador não for a venda, não vale. */
+export function rebuyFree(
+  tx: { user_id: string; type: string; player_id?: string | null; created_at: string }[],
+  me: string | undefined,
+  playerId: string,
+  now = Date.now(),
+) {
+  if (!me) return false
+  const last = tx
+    .filter((t) => t.user_id === me && t.player_id === playerId && ['buy', 'sell', 'bid_buy', 'bid_sell'].includes(t.type))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+  return !!last && last.type === 'sell' && now - new Date(last.created_at).getTime() < 24 * 3600_000
+}

@@ -24,6 +24,9 @@ import { useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 import { lastDeltas, usePrices } from '@/store/prices'
 import { feeOf } from '@/lib/economy'
+import { buyConfirm } from '@/lib/confirmTexts'
+import { useConfirm } from '@/components/ConfirmDialog'
+import { useRebuyFree } from '@/store/history'
 import { POSITIONS } from '@/lib/importPlayers'
 import { hoops } from '@/lib/money'
 import type { Player, SlotKey } from '@/types'
@@ -98,11 +101,15 @@ export default function Players() {
   ])
   const openBidOn = new Set(bids.filter((b) => b.status === 'open').map((b) => b.player_id))
   const eco = useGames((s) => s.eco)
+  const [ask, dialog] = useConfirm()
+  const rebuy = useRebuyFree(me)
+  const cost = (p: Player) => p.price + (rebuy(p.id) ? 0 : feeOf(p.price, eco))
   const myCash = wallets.find((w) => w.user_id === me)?.cash ?? 0
   const ownerName = (id: string) =>
     id === me ? 'Você' : (profiles.find((p) => p.id === id)?.display_name ?? '—')
 
   async function purchase(p: Player, slot: SlotKey) {
+    if (!(await ask(buyConfirm(p, slot, myCash, eco, rebuy(p.id))))) return
     setActionError(await buy(p.id, slot))
   }
 
@@ -317,7 +324,7 @@ export default function Players() {
                               <button
                                 key={ps}
                                 className="btn btn-sm"
-                                disabled={!marketOpen || mySlots.has(ps) || myCash < p.price + feeOf(p.price, eco)}
+                                disabled={!marketOpen || mySlots.has(ps) || myCash < cost(p)}
                                 onClick={() => void purchase(p, ps)}
                               >
                                 {p.position2 ? `Comprar ${ps}` : 'Comprar'}
@@ -325,7 +332,7 @@ export default function Players() {
                             ))}
                             <button
                               className="btn-ghost btn-sm"
-                              disabled={!marketOpen || mySlots.has('SIXTH') || myCash < p.price + feeOf(p.price, eco)}
+                              disabled={!marketOpen || mySlots.has('SIXTH') || myCash < cost(p)}
                               onClick={() => void purchase(p, 'SIXTH')}
                             >
                               6º homem
@@ -375,6 +382,7 @@ export default function Players() {
           </div>
         </div>
       </main>
+      {dialog}
     </Shell>
   )
 }

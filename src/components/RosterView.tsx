@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RosterDeck from '@/components/RosterDeck'
+import { useConfirm } from '@/components/ConfirmDialog'
+import { sellConfirm } from '@/lib/confirmTexts'
 import Delta from '@/components/Delta'
 import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import { hoops } from '@/lib/money'
@@ -31,6 +33,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
   const marketOpen = useMarket().open
   const deltas = lastDeltas(usePrices((s) => s.changes))
   const [active, setActive] = useState(0)
+  const [ask, dialog] = useConfirm()
   const rounds = useRounds((s) => s.rounds)
   const games = useGames((s) => s.games)
   const [stats, setStats] = useState<StatRow[]>([])
@@ -96,6 +99,8 @@ export default function RosterView({ userId, editable, onError }: Props) {
   }, [])
 
   async function doSell(s: SlotKey) {
+    const p = byId.get(mine.get(s) ?? '')
+    if (p && !(await ask(sellConfirm(p, s, cash)))) return
     onError?.(await sell(s))
   }
 
@@ -189,6 +194,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
         </p>
       )}
 
+      {dialog}
       <RosterInsights insights={insights} deltas={deltas} round={round} hasCalendar={games.length > 0} />
     </section>
   )

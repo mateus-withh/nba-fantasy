@@ -11,6 +11,9 @@ import NextGames from '@/components/NextGames'
 import { GameTable, ScoreCards, withOpponents } from '@/components/RecentGames'
 import { teamColor } from '@/lib/teamColors'
 import { feeOf } from '@/lib/economy'
+import { buyConfirm, sellConfirm } from '@/lib/confirmTexts'
+import { useConfirm } from '@/components/ConfirmDialog'
+import { useRebuyFree } from '@/store/history'
 import { useGames } from '@/store/games'
 import { fmtDate } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
@@ -248,6 +251,8 @@ export default function PlayerDetail() {
   const { stats, recent, loadRecent, load: loadStats } = usePlayerStats()
   const calendar = useGames((s) => s.games)
   const eco = useGames((s) => s.eco)
+  const [ask, dialog] = useConfirm()
+  const rebuy = useRebuyFree(me)
   const { weights, load: loadWeights } = useScoring()
   const [perGame, setPerGame] = useState(false)
   const [bidding, setBidding] = useState(false)
@@ -352,7 +357,7 @@ export default function PlayerDetail() {
         <h3 className="font-display text-xl">Negociar</h3>
         <p className="mt-2 text-sm text-muted">
           {marketText(market)}. Você leva os pontos dos jogos que começarem depois da compra.
-          {eco.buy_fee_pct > 0 && ` Toda compra tem taxa de ${eco.buy_fee_pct.toLocaleString('pt-BR')}% (${hoops(feeOf(player.price, eco))} nesse jogador).`}
+          {eco.buy_fee_pct > 0 && ` Toda compra tem taxa de ${eco.buy_fee_pct.toLocaleString('pt-BR')}% (${rebuy(player.id) ? 'isenta nesse jogador, porque você o vendeu há pouco' : `${hoops(feeOf(player.price, eco))} nesse jogador`}).`}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {!ownerId && player.active && (
@@ -361,16 +366,22 @@ export default function PlayerDetail() {
                 <button
                   key={ps}
                   className="btn btn-sm"
-                  disabled={!marketOpen || mySlots.has(ps) || cash < player.price + feeOf(player.price, eco)}
-                  onClick={async () => setActionError(await buy(player.id, ps))}
+                  disabled={!marketOpen || mySlots.has(ps) || cash < player.price + (rebuy(player.id) ? 0 : feeOf(player.price, eco))}
+                  onClick={async () => {
+                    if (!(await ask(buyConfirm(player, ps, cash, eco, rebuy(player.id))))) return
+                    setActionError(await buy(player.id, ps))
+                  }}
                 >
                   {player.position2 ? `Comprar ${ps}` : 'Comprar'}
                 </button>
               ))}
               <button
                 className="btn-ghost btn-sm"
-                disabled={!marketOpen || mySlots.has('SIXTH') || cash < player.price + feeOf(player.price, eco)}
-                onClick={async () => setActionError(await buy(player.id, 'SIXTH'))}
+                disabled={!marketOpen || mySlots.has('SIXTH') || cash < player.price + (rebuy(player.id) ? 0 : feeOf(player.price, eco))}
+                onClick={async () => {
+                  if (!(await ask(buyConfirm(player, 'SIXTH', cash, eco, rebuy(player.id))))) return
+                  setActionError(await buy(player.id, 'SIXTH'))
+                }}
               >
                 6º homem
               </button>
@@ -388,7 +399,10 @@ export default function PlayerDetail() {
             <button
               className="btn btn-sm"
               disabled={!marketOpen}
-              onClick={async () => setActionError(await sell(mySlot))}
+              onClick={async () => {
+                if (!(await ask(sellConfirm(player, mySlot, cash)))) return
+                setActionError(await sell(mySlot))
+              }}
             >
               Vender por {hoops(player.price)}
             </button>
@@ -757,6 +771,7 @@ export default function PlayerDetail() {
           )}
         </div>
       </main>
+      {dialog}
     </Shell>
   )
 }

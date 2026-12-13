@@ -6,6 +6,8 @@ import { useBids } from '@/store/bids'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
 import { useMarket } from '@/store/games'
+import { useConfirm } from '@/components/ConfirmDialog'
+import { acceptConfirm } from '@/lib/confirmTexts'
 import type { BidStatus } from '@/types'
 import { hoops } from '@/lib/money'
 
@@ -24,7 +26,8 @@ const STATUS: Record<BidStatus, string> = {
 export default function Bids() {
   const me = useAuth((s) => s.session?.user.id)
   const { bids, respond, cancel } = useBids()
-  const { profiles, load: loadRoster } = useRoster()
+  const { profiles, wallets, load: loadRoster } = useRoster()
+  const [ask, dialog] = useConfirm()
   const { players, load: loadPlayers } = usePlayers()
   const [actionError, setActionError] = useState<string | null>(null)
   const marketOpen = useMarket().open
@@ -71,7 +74,11 @@ export default function Bids() {
                   <button
                     className={`${act} disabled:no-underline disabled:opacity-40`}
                     disabled={!marketOpen}
-                    onClick={() => void respond(b.id, true).then(setActionError)}
+                    onClick={async () => {
+                      const cash = wallets.find((w) => w.user_id === me)?.cash ?? 0
+                      if (!(await ask(acceptConfirm(p, nameOf(b.bidder_id), b.amount, cash)))) return
+                      setActionError(await respond(b.id, true))
+                    }}
                   >
                     Aceitar
                   </button>
@@ -121,6 +128,7 @@ export default function Bids() {
           {history.length === 0 && <p className="mt-3 text-sm">Ainda não há lances resolvidos.</p>}
         </section>
       </main>
+      {dialog}
     </Shell>
   )
 }
