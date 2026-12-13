@@ -83,7 +83,7 @@ export default function Dashboard() {
     const cash = wallets.find((w) => w.user_id === uid)?.cash ?? 0
     const reserved = bids
       .filter((b) => b.status === 'open' && b.bidder_id === uid)
-      .reduce((sum, b) => sum + b.amount, 0)
+      .reduce((sum, b) => sum + b.amount + (b.fee ?? 0), 0)
     const worth = slots
       .filter((s) => s.user_id === uid)
       .reduce((sum, s) => sum + (byId.get(s.player_id)?.price ?? 0), 0)

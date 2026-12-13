@@ -10,6 +10,7 @@ import BackLink from '@/components/BackLink'
 import NextGames from '@/components/NextGames'
 import { GameTable, ScoreCards, withOpponents } from '@/components/RecentGames'
 import { teamColor } from '@/lib/teamColors'
+import { feeOf } from '@/lib/economy'
 import { useGames } from '@/store/games'
 import { fmtDate } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
@@ -246,6 +247,7 @@ export default function PlayerDetail() {
   const bids = useBids((s) => s.bids)
   const { stats, recent, loadRecent, load: loadStats } = usePlayerStats()
   const calendar = useGames((s) => s.games)
+  const eco = useGames((s) => s.eco)
   const { weights, load: loadWeights } = useScoring()
   const [perGame, setPerGame] = useState(false)
   const [bidding, setBidding] = useState(false)
@@ -350,6 +352,7 @@ export default function PlayerDetail() {
         <h3 className="font-display text-xl">Negociar</h3>
         <p className="mt-2 text-sm text-muted">
           {marketText(market)}. Você leva os pontos dos jogos que começarem depois da compra.
+          {eco.buy_fee_pct > 0 && ` Toda compra tem taxa de ${eco.buy_fee_pct.toLocaleString('pt-BR')}% (${hoops(feeOf(player.price, eco))} nesse jogador).`}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {!ownerId && player.active && (
@@ -358,7 +361,7 @@ export default function PlayerDetail() {
                 <button
                   key={ps}
                   className="btn btn-sm"
-                  disabled={!marketOpen || mySlots.has(ps) || cash < player.price}
+                  disabled={!marketOpen || mySlots.has(ps) || cash < player.price + feeOf(player.price, eco)}
                   onClick={async () => setActionError(await buy(player.id, ps))}
                 >
                   {player.position2 ? `Comprar ${ps}` : 'Comprar'}
@@ -366,7 +369,7 @@ export default function PlayerDetail() {
               ))}
               <button
                 className="btn-ghost btn-sm"
-                disabled={!marketOpen || mySlots.has('SIXTH') || cash < player.price}
+                disabled={!marketOpen || mySlots.has('SIXTH') || cash < player.price + feeOf(player.price, eco)}
                 onClick={async () => setActionError(await buy(player.id, 'SIXTH'))}
               >
                 6º homem

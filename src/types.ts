@@ -43,6 +43,7 @@ export interface Bid {
   player_id: string
   slot: SlotKey
   amount: number
+  fee?: number | null // taxa de compra reservada junto com o lance
   status: BidStatus
   created_at: string
   resolved_at: string | null
@@ -117,8 +118,9 @@ export interface ValuationSettings {
 export interface TransactionRow {
   id: string
   user_id: string
-  type: 'buy' | 'sell' | 'bid_buy' | 'bid_sell'
-  player_id: string
+  type: 'buy' | 'sell' | 'bid_buy' | 'bid_sell' | 'income' | 'fee'
+  player_id: string | null
+  round_id?: string | null
   amount: number
   created_at: string
 }

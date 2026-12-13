@@ -7,6 +7,7 @@ import BackupPanel from '@/components/BackupPanel'
 import ScoringSettings from '@/components/ScoringSettings'
 import ScheduleImport from '@/components/ScheduleImport'
 import MarketControl from '@/components/MarketControl'
+import EconomyControl from '@/components/EconomyControl'
 import { addDays } from '@/lib/schedule'
 import { useAuth } from '@/store/auth'
 import { roundStatus, useRounds } from '@/store/rounds'
@@ -89,6 +90,7 @@ export default function Rounds() {
         <ScoringSettings />
         {isAdmin && <ValuationSettings />}
         {isAdmin && <MarketControl />}
+        {isAdmin && <EconomyControl />}
         {isAdmin && <ScheduleImport />}
         {isAdmin && <BackupPanel />}
 

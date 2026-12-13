@@ -16,6 +16,8 @@ import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import type { SlotKey } from '@/types'
 import { hoops } from '@/lib/money'
 import { addDays } from '@/lib/schedule'
+import { incomeOf } from '@/lib/economy'
+import { useGames } from '@/store/games'
 
 const pts = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -25,6 +27,7 @@ export default function RoundDetail() {
   const { rounds, stats, scores, owners, load, loadRound, closeRound, recalc, deleteDay } = useRounds()
   const { players, load: loadPlayers } = usePlayers()
   const { profiles, load: loadRoster } = useRoster()
+  const eco = useGames((s) => s.eco)
   const changes = usePrices((s) => s.changes).filter((c) => c.round_id === id)
   const [actionMsg, setActionMsg] = useState<string | null>(null)
 
@@ -97,6 +100,9 @@ export default function RoundDetail() {
                     <h3 className="font-semibold">
                       {u.display_name}, {pts(total)} pts
                     </h3>
+                    {!closed && (
+                      <p className="mt-0.5 text-xs text-muted">Rendimento estimado ao fechar: {hoops(incomeOf(total, eco))}</p>
+                    )}
                     <ul className="mt-2 border-t border-line">
                       {mine.map((s) => (
                         <li key={`${s.slot}|${s.player_id}`} className="flex gap-4 border-b border-line py-2 text-sm">

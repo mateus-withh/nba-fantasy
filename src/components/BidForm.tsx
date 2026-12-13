@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useGames } from '@/store/games'
+import { feeOf } from '@/lib/economy'
 import type { FormEvent } from 'react'
 import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
@@ -25,6 +27,7 @@ export default function BidForm({ player, onDone }: Props) {
     ...bids.filter((b) => b.bidder_id === me && b.status === 'open').map((b) => b.slot),
   ])
   const cash = wallets.find((w) => w.user_id === me)?.cash ?? 0
+  const eco = useGames((s) => s.eco)
   const options = ([...positionsOf(player), 'SIXTH'] as SlotKey[]).filter((s) => !taken.has(s))
 
   const [amount, setAmount] = useState(player.price)
@@ -37,7 +40,7 @@ export default function BidForm({ player, onDone }: Props) {
     if (!Number.isInteger(amount) || amount < player.price) {
       return setError(`O lance precisa ser igual ou maior que o preço atual (${fmt(player.price)}).`)
     }
-    if (amount > cash) return setError('Seu caixa não cobre esse valor.')
+    if (amount + feeOf(amount, eco) > cash) return setError('Seu caixa não cobre o lance mais a taxa.')
     const err = await placeBid(player.id, amount, slot)
     if (err) return setError(err)
     onDone()
@@ -70,6 +73,9 @@ export default function BidForm({ player, onDone }: Props) {
             ))}
           </select>
         </label>
+        <p className="text-xs text-muted sm:col-span-3">
+          Taxa de compra de {eco.buy_fee_pct.toLocaleString('pt-BR')}%: {fmt(feeOf(amount || 0, eco))}. O lance e a taxa ficam reservados no seu caixa e voltam se o lance for recusado ou cancelado.
+        </p>
         <div className="flex gap-2">
           <button
             type="submit"

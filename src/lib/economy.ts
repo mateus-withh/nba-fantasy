@@ -1,0 +1,24 @@
+// Regras de renda e taxa (os valores ficam em app_settings e o admin ajusta na tela Rodadas).
+// As contas aqui espelham as funções buy_fee e income_for do fase17.sql.
+export interface Economy {
+  income_per_point: number // Hoops por ponto fantasy, até o limite
+  income_cap: number // pontos pagos cheios; o que passa paga menos
+  income_over_factor: number // fração do valor por ponto acima do limite (0.5 = metade)
+  buy_fee_pct: number // taxa em % sobre toda compra
+}
+
+export const DEFAULT_ECONOMY: Economy = {
+  income_per_point: 3,
+  income_cap: 400,
+  income_over_factor: 0.5,
+  buy_fee_pct: 2,
+}
+
+export const feeOf = (amount: number, eco: Economy) => Math.round((amount * eco.buy_fee_pct) / 100)
+
+export function incomeOf(points: number, eco: Economy) {
+  const p = Math.max(points, 0)
+  const full = Math.min(p, eco.income_cap)
+  const over = Math.max(p - eco.income_cap, 0)
+  return Math.round(full * eco.income_per_point + over * eco.income_per_point * eco.income_over_factor)
+}

@@ -41,7 +41,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
   const worth = [...mine.values()].reduce((sum, id) => sum + (byId.get(id)?.price ?? 0), 0)
   const reserved = bids
     .filter((b) => b.status === 'open' && b.bidder_id === userId)
-    .reduce((sum, b) => sum + b.amount, 0)
+    .reduce((sum, b) => sum + b.amount + (b.fee ?? 0), 0)
 
   const playerIds = [...mine.values()].sort().join(',')
   useEffect(() => {

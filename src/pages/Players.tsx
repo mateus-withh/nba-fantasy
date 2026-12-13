@@ -23,6 +23,7 @@ import { useRounds } from '@/store/rounds'
 import { useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 import { lastDeltas, usePrices } from '@/store/prices'
+import { feeOf } from '@/lib/economy'
 import { POSITIONS } from '@/lib/importPlayers'
 import { hoops } from '@/lib/money'
 import type { Player, SlotKey } from '@/types'
@@ -96,6 +97,7 @@ export default function Players() {
     ...bids.filter((b) => b.bidder_id === me && b.status === 'open').map((b) => b.slot),
   ])
   const openBidOn = new Set(bids.filter((b) => b.status === 'open').map((b) => b.player_id))
+  const eco = useGames((s) => s.eco)
   const myCash = wallets.find((w) => w.user_id === me)?.cash ?? 0
   const ownerName = (id: string) =>
     id === me ? 'Você' : (profiles.find((p) => p.id === id)?.display_name ?? '—')
@@ -315,7 +317,7 @@ export default function Players() {
                               <button
                                 key={ps}
                                 className="btn btn-sm"
-                                disabled={!marketOpen || mySlots.has(ps) || myCash < p.price}
+                                disabled={!marketOpen || mySlots.has(ps) || myCash < p.price + feeOf(p.price, eco)}
                                 onClick={() => void purchase(p, ps)}
                               >
                                 {p.position2 ? `Comprar ${ps}` : 'Comprar'}
@@ -323,7 +325,7 @@ export default function Players() {
                             ))}
                             <button
                               className="btn-ghost btn-sm"
-                              disabled={!marketOpen || mySlots.has('SIXTH') || myCash < p.price}
+                              disabled={!marketOpen || mySlots.has('SIXTH') || myCash < p.price + feeOf(p.price, eco)}
                               onClick={() => void purchase(p, 'SIXTH')}
                             >
                               6º homem

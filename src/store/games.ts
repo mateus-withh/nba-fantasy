@@ -4,12 +4,16 @@ import { supabase } from '@/lib/supabase'
 import type { GameInput } from '@/lib/schedule'
 import { marketState } from '@/lib/market'
 import type { MarketMode } from '@/lib/market'
+import { DEFAULT_ECONOMY } from '@/lib/economy'
+import type { Economy } from '@/lib/economy'
 import type { Game } from '@/types'
 
 interface GamesState {
   games: Game[]
   tz: string
   mode: MarketMode
+  eco: Economy
+  saveEconomy: (eco: Economy) => Promise<string | null>
   load: () => Promise<void>
   setMode: (mode: MarketMode) => Promise<string | null>
   importMany: (rows: GameInput[]) => Promise<string | null>
@@ -19,6 +23,7 @@ export const useGames = create<GamesState>((set, get) => ({
   games: [],
   tz: 'America/New_York',
   mode: 'auto',
+  eco: DEFAULT_ECONOMY,
 
   load: async () => {
     const all: Game[] = []
@@ -33,14 +38,31 @@ export const useGames = create<GamesState>((set, get) => ({
       if (!data || data.length < 1000) break
     }
     const { data } = await supabase.from('app_settings').select('*').eq('id', true).maybeSingle()
-    const cfg = data as { tipoff_tz?: string; market_mode?: MarketMode } | null
-    set({ games: all, tz: cfg?.tipoff_tz ?? get().tz, mode: cfg?.market_mode ?? 'auto' })
+    const cfg = data as ({ tipoff_tz?: string; market_mode?: MarketMode } & Partial<Economy>) | null
+    set({
+      games: all,
+      tz: cfg?.tipoff_tz ?? get().tz,
+      mode: cfg?.market_mode ?? 'auto',
+      eco: {
+        income_per_point: Number(cfg?.income_per_point ?? DEFAULT_ECONOMY.income_per_point),
+        income_cap: Number(cfg?.income_cap ?? DEFAULT_ECONOMY.income_cap),
+        income_over_factor: Number(cfg?.income_over_factor ?? DEFAULT_ECONOMY.income_over_factor),
+        buy_fee_pct: Number(cfg?.buy_fee_pct ?? DEFAULT_ECONOMY.buy_fee_pct),
+      },
+    })
   },
 
   setMode: async (mode) => {
     const { error } = await supabase.from('app_settings').update({ market_mode: mode }).eq('id', true)
     if (error) return 'Não foi possível mudar o mercado. Rode o fase15.sql no Supabase.'
     set({ mode })
+    return null
+  },
+
+  saveEconomy: async (eco) => {
+    const { error } = await supabase.from('app_settings').update(eco).eq('id', true)
+    if (error) return 'Não foi possível salvar. Rode o fase17.sql no Supabase.'
+    set({ eco })
     return null
   },
 
