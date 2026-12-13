@@ -1,4 +1,7 @@
 import { useEffect, useMemo } from 'react'
+import { Crown, Dumbbell, Flame, Handshake, Shield, Target, TrendingDown, TrendingUp } from 'lucide-react'
+import Highlights from '@/components/Highlights'
+import type { Highlight } from '@/components/Highlights'
 import { Link } from 'react-router-dom'
 import Shell from '@/components/Shell'
 import Delta from '@/components/Delta'
@@ -117,11 +120,10 @@ export default function Dashboard() {
   ).length
   const nextOf = (team: string) => games.find((g) => g.game_date >= today && playsIn(g, team))
 
-  // Destaques da rodada (todos os jogadores com estatística lançada)
-  const top = [...stats]
-    .filter((s) => s.games > 0)
-    .sort((a, b) => b.fantasy - a.fantasy)
-    .slice(0, 5)
+  // Destaques da rodada: uma carta por categoria (só entram as que têm alguém com valor)
+  const played = stats.filter((s) => s.games > 0)
+  const maxBy = <T,>(list: T[], get: (x: T) => number) =>
+    list.reduce<T | null>((best, x) => (get(x) > 0 && (!best || get(x) > get(best)) ? x : best), null)
 
   // Valorização da última rodada fechada
   const lastRound = changes[0]?.round_id
@@ -137,6 +139,33 @@ export default function Dashboard() {
     const o = ownerOf.get(pid)
     return !o ? 'Livre' : o === me ? 'Você' : nameOf(o)
   }
+
+  const highlights: Highlight[] = []
+  const add = (h: Omit<Highlight, 'owner'> | null) => h && highlights.push({ ...h, owner: ownerTag(h.player.id) })
+  const stat = (label: string, key: string, icon: Highlight['icon'], unit: string, get: (s: (typeof played)[number]) => number, sub: (s: (typeof played)[number]) => string) => {
+    const s = maxBy(played, get)
+    const player = s && byId.get(s.player_id)
+    add(s && player ? { key, label, icon, player, value: dec(get(s), Number.isInteger(get(s)) ? 0 : 2), unit, sub: sub(s) } : null)
+  }
+  const gm = (s: (typeof played)[number]) => `${s.games} ${s.games === 1 ? 'jogo' : 'jogos'}`
+  stat('Líder da rodada', 'lider', Crown, 'fantasy', (s) => Number(s.fantasy), gm)
+  const bestGame = maxBy(owners, (o) => o.fantasy)
+  const bestGamePlayer = bestGame && byId.get(bestGame.player_id)
+  add(
+    bestGame && bestGamePlayer
+      ? { key: 'jogo', label: 'Melhor jogo', icon: Flame, player: bestGamePlayer, value: dec(bestGame.fantasy), unit: 'fantasy', sub: `${bestGame.points} PTS · ${bestGame.rebounds} REB · ${bestGame.assists} AST · ${short(bestGame.game_date)}` }
+      : null,
+  )
+  stat('Cestinha', 'pts', Target, 'pontos', (s) => s.points, gm)
+  stat('Garçom', 'ast', Handshake, 'assist.', (s) => s.assists, gm)
+  stat('Reboteiro', 'reb', Dumbbell, 'rebotes', (s) => s.rebounds, gm)
+  stat('Muralha', 'def', Shield, 'roub+bloq', (s) => s.steals + s.blocks, (s) => `${s.steals} STL · ${s.blocks} BLK`)
+  const rise = rises[0] && delta(rises[0]) > 0 ? rises[0] : null
+  const fall = falls[0] ?? null
+  const riseP = rise && byId.get(rise.player_id)
+  const fallP = fall && byId.get(fall.player_id)
+  add(rise && riseP ? { key: 'alta', label: 'Maior valorização', icon: TrendingUp, player: riseP, value: `+${dec(delta(rise), 0)}`, unit: 'Hoops', sub: `${hoops(rise.new_price)} agora` } : null)
+  add(fall && fallP ? { key: 'queda', label: 'Maior queda', icon: TrendingDown, player: fallP, value: dec(delta(fall), 0), unit: 'Hoops', sub: `${hoops(fall.new_price)} agora` } : null)
 
   return (
     <Shell>
@@ -228,7 +257,9 @@ export default function Dashboard() {
           )}
         </section>
 
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <Highlights items={highlights} />
+
+        <div className="mt-8 grid gap-6 md:grid-cols-1">
           {/* Meu elenco */}
           <section className="card p-5">
             <div className="flex items-baseline justify-between gap-3">
@@ -294,44 +325,6 @@ export default function Dashboard() {
                 )
               })}
             </ul>
-          </section>
-
-          {/* Destaques da rodada */}
-          <section className="card p-5">
-            <h2 className="font-display text-2xl">Destaques da rodada</h2>
-            <p className="mt-1 text-xs text-muted">Quem mais pontuou até agora. Jogador livre dá para comprar.</p>
-            <ul className="mt-3">
-              {top.map((s, i) => {
-                const p = byId.get(s.player_id)
-                if (!p) return null
-                const tag = ownerTag(p.id)
-                return (
-                  <li key={s.player_id} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
-                    <span className="num w-4 text-center text-xs text-muted">{i + 1}</span>
-                    <PlayerPhoto key={p.id} name={p.name} nbaId={p.nba_id} size={36} />
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/jogadores/${p.id}`} className="font-medium hover:underline">
-                        {p.name}
-                      </Link>
-                      <p className="text-xs text-muted">
-                        {p.nba_team} · {hoops(p.price)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="num font-bold">{dec(Number(s.fantasy))}</p>
-                      <p
-                        className={`text-[11px] ${tag === 'Livre' ? 'font-semibold text-up' : tag === 'Você' ? 'text-accent' : 'text-muted'}`}
-                      >
-                        {tag}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-            {top.length === 0 && (
-              <p className="mt-3 text-sm text-muted">Os destaques aparecem depois que as primeiras estatísticas forem lançadas.</p>
-            )}
           </section>
         </div>
 

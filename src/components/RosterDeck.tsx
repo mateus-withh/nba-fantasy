@@ -15,7 +15,7 @@ interface Props {
   onMove: (from: SlotKey, to: SlotKey) => void
 }
 
-function Photo({ player }: { player: Player }) {
+export function Photo({ player }: { player: Player }) {
   const srcs = player.nba_id ? headshotSources(player.nba_id, true) : []
   const [i, setI] = useState(0)
   if (i >= srcs.length) return <div className="deck-initials">{initialsOf(player.name)}</div>
