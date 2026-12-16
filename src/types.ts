@@ -97,6 +97,9 @@ export interface GameOwner {
   fantasy: number
   user_id: string | null
   slot: SlotKey | null
+  /** Adversário gravado ao lançar o jogo (fase19); null em bancos sem a fase19 ou sem jogo no calendário */
+  opponent?: string | null
+  is_home?: boolean | null
 }
 
 export interface PriceChange {

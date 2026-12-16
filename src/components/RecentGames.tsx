@@ -17,8 +17,11 @@ export function withOpponents(recent: GameOwner[], games: Game[], team: string):
   const mine = games.filter((g) => playsIn(g, team))
   const claimed = new Set<string>()
   const found = new Map<string, Game>()
+  const saved = (r: GameOwner) => r.opponent != null
+  // 0º: adversário já gravado no banco (fase19) não precisa do calendário
   // 1º: mesma data, que tem prioridade
   for (const r of recent) {
+    if (saved(r)) continue
     const m = mine.find((g) => g.game_date === r.game_date)
     if (m) {
       found.set(r.game_log_id, m)
@@ -27,7 +30,7 @@ export function withOpponents(recent: GameOwner[], games: Game[], team: string):
   }
   // 2º: quem ficou sem jogo procura 1 dia antes ou depois, sem pegar um jogo que já é de outra partida
   for (const r of recent) {
-    if (found.has(r.game_log_id)) continue
+    if (saved(r) || found.has(r.game_log_id)) continue
     const near = [addDays(r.game_date, 1), addDays(r.game_date, -1)]
     for (const day of near) {
       const m = mine.find((g) => g.game_date === day && !claimed.has(g.id))
@@ -39,6 +42,7 @@ export function withOpponents(recent: GameOwner[], games: Game[], team: string):
     }
   }
   return recent.map((g) => {
+    if (saved(g)) return { ...g, opp: g.opponent ?? null, home: g.is_home ?? true }
     const match = found.get(g.game_log_id)
     return {
       ...g,
