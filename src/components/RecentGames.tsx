@@ -1,5 +1,5 @@
 import TeamLogo from '@/components/TeamLogo'
-import { playsIn } from '@/lib/schedule'
+import { addDays, playsIn } from '@/lib/schedule'
 import type { Game, GameOwner, Player } from '@/types'
 
 const dec = (n: number, d: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -10,10 +10,36 @@ export interface GameLine extends GameOwner {
   home: boolean
 }
 
-/** Junta cada partida lançada com o adversário do calendário (se o jogo estiver cadastrado) */
+/** Junta cada partida lançada com o adversário do calendário.
+ *  A data do lançamento nem sempre bate com a do calendário (fuso, ou lançar no dia seguinte),
+ *  então vale a mesma data e, na falta dela, o jogo do time no dia anterior ou seguinte. */
 export function withOpponents(recent: GameOwner[], games: Game[], team: string): GameLine[] {
+  const mine = games.filter((g) => playsIn(g, team))
+  const claimed = new Set<string>()
+  const found = new Map<string, Game>()
+  // 1º: mesma data, que tem prioridade
+  for (const r of recent) {
+    const m = mine.find((g) => g.game_date === r.game_date)
+    if (m) {
+      found.set(r.game_log_id, m)
+      claimed.add(m.id)
+    }
+  }
+  // 2º: quem ficou sem jogo procura 1 dia antes ou depois, sem pegar um jogo que já é de outra partida
+  for (const r of recent) {
+    if (found.has(r.game_log_id)) continue
+    const near = [addDays(r.game_date, 1), addDays(r.game_date, -1)]
+    for (const day of near) {
+      const m = mine.find((g) => g.game_date === day && !claimed.has(g.id))
+      if (m) {
+        found.set(r.game_log_id, m)
+        claimed.add(m.id)
+        break
+      }
+    }
+  }
   return recent.map((g) => {
-    const match = games.find((x) => x.game_date === g.game_date && playsIn(x, team))
+    const match = found.get(g.game_log_id)
     return {
       ...g,
       opp: match ? (match.home === team ? match.away : match.home) : null,
