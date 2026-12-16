@@ -1,13 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Crown, Dumbbell, Flame, Handshake, Shield, Target, TrendingDown, TrendingUp } from 'lucide-react'
 import Highlights from '@/components/Highlights'
 import type { Highlight } from '@/components/Highlights'
 import { Link } from 'react-router-dom'
 import Shell from '@/components/Shell'
 import Delta from '@/components/Delta'
-import PlayerPhoto from '@/components/PlayerPhoto'
 import TeamLogo from '@/components/TeamLogo'
 import { hoops } from '@/lib/money'
+import { incomeOf } from '@/lib/economy'
+import { teamColor } from '@/lib/teamColors'
+import { Photo } from '@/components/RosterDeck'
+import { splitName } from '@/lib/names'
 import { addDays, currentRound, playsIn, todayISO } from '@/lib/schedule'
 import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import { useAuth } from '@/store/auth'
@@ -39,15 +42,13 @@ function Side({
 }) {
   return (
     <div className={right ? 'text-right' : ''}>
-      <p className="font-semibold">
-        {name}
-        {you && <span className="ml-2 text-sm font-normal text-muted">você</span>}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{you ? 'Você' : 'Rival'}</p>
+      <p className="text-lg font-bold sm:text-2xl">{name}</p>
+      <p className="font-display num mt-1 text-[1.7rem] min-[420px]:text-4xl sm:text-7xl">{dec(total)}</p>
+      <p className="mt-1 text-xs text-muted sm:text-sm">
+        Parcial <span className="num font-semibold text-fg">+{dec(partial)}</span> · Patrimônio{' '}
+        <span className="num font-semibold text-fg">{wealth.toLocaleString('pt-BR')}</span>
       </p>
-      <p className="font-display num mt-1 text-4xl sm:text-7xl">{dec(total)}</p>
-      <p className="mt-1 text-sm text-muted">
-        Parcial da rodada <span className="num font-semibold text-fg">+{dec(partial)}</span>
-      </p>
-      <p className="text-sm text-muted">Patrimônio de {hoops(wealth)}</p>
     </div>
   )
 }
@@ -64,6 +65,8 @@ export default function Dashboard() {
 
   const round = currentRound(rounds)
   const roundId = round?.id
+  const eco = useGames((s) => s.eco)
+  const [tab, setTab] = useState<'altas' | 'quedas'>('altas')
 
   useEffect(() => {
     void loadPlayers()
@@ -115,10 +118,6 @@ export default function Dashboard() {
     const player = sl ? byId.get(sl.player_id) : undefined
     return { slot, player }
   })
-  const playingToday = mine.filter(
-    (m) => m.player && games.some((g) => g.game_date === today && playsIn(g, m.player!.nba_team)),
-  ).length
-  const nextOf = (team: string) => games.find((g) => g.game_date >= today && playsIn(g, team))
 
   // Destaques da rodada: uma carta por categoria (só entram as que têm alguém com valor)
   const played = stats.filter((s) => s.games > 0)
@@ -167,24 +166,47 @@ export default function Dashboard() {
   add(rise && riseP ? { key: 'alta', label: 'Maior valorização', icon: TrendingUp, player: riseP, value: `+${dec(delta(rise), 0)}`, unit: 'Hoops', sub: `${hoops(rise.new_price)} agora` } : null)
   add(fall && fallP ? { key: 'queda', label: 'Maior queda', icon: TrendingDown, player: fallP, value: dec(delta(fall), 0), unit: 'Hoops', sub: `${hoops(fall.new_price)} agora` } : null)
 
+  const myPartial = partial(me ?? '')
+  const sum0 = sides.length === 2 ? Math.max(sides[0].total + sides[0].partial + sides[1].total + sides[1].partial, 1) : 1
+  const share = sides.length === 2 ? ((sides[0].total + sides[0].partial) / sum0) * 100 : 50
+  const dayNo = round
+    ? Math.min(7, Math.max(1, Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${round.starts_on}T12:00:00`).getTime()) / 86400000) + 1))
+    : 0
+  const todays = mine
+    .filter((m) => m.player)
+    .map((m) => {
+      const g = games.find((x) => x.game_date === today && playsIn(x, m.player!.nba_team))
+      return g ? { player: m.player!, g } : null
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x)
+  const market_list = tab === 'altas' ? rises : falls
+
   return (
     <Shell>
-      <main className="mx-auto max-w-5xl px-5 py-8">
+      <main className="mx-auto max-w-6xl px-5 py-8">
         {!profile && (
           <p role="alert" className="mb-4">
             Sua conta ainda não tem perfil. Rode o arquivo supabase/schema.sql no SQL Editor e entre de novo.
           </p>
         )}
 
-        {/* Estado da rodada */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {/* Faixa da rodada */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {round ? (
             <>
-              <span className="rounded-full bg-raised px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em]">
-                Rodada {round.number}
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                Rodada {round.number} · {short(round.starts_on)} a {short(addDays(round.starts_on, 6))}
+              </span>
+              <span className="flex gap-1.5" aria-hidden>
+                {Array.from({ length: 7 }, (_, i) => (
+                  <i
+                    key={i}
+                    className={`block h-1.5 w-8 rounded-full ${i + 1 === dayNo ? 'bg-fg' : i + 1 < dayNo ? 'bg-accent' : 'bg-fg/20'}`}
+                  />
+                ))}
               </span>
               <span className="text-sm text-muted">
-                {marketText(market)} · semana de {short(round.starts_on)} a {short(addDays(round.starts_on, 6))}
+                Dia {dayNo} de 7 · {marketText(market)}
               </span>
             </>
           ) : (
@@ -193,16 +215,10 @@ export default function Dashboard() {
         </div>
 
         {/* Placar */}
-        <section aria-label="Placar" className="card mt-4 px-4 py-6 sm:px-6 sm:py-7">
+        <section aria-label="Placar" className="card mt-4 px-4 py-6 sm:px-7 sm:py-7">
           <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
             {sides[0] ? (
-              <Side
-                name={sides[0].p.display_name}
-                you={sides[0].p.id === me}
-                total={sides[0].total}
-                partial={sides[0].partial}
-                wealth={sides[0].wealth}
-              />
+              <Side name={sides[0].p.display_name} you={sides[0].p.id === me} total={sides[0].total} partial={sides[0].partial} wealth={sides[0].wealth} />
             ) : (
               <div />
             )}
@@ -210,46 +226,53 @@ export default function Dashboard() {
               x
             </span>
             {sides[1] ? (
-              <Side
-                name={sides[1].p.display_name}
-                you={sides[1].p.id === me}
-                total={sides[1].total}
-                partial={sides[1].partial}
-                wealth={sides[1].wealth}
-                right
-              />
+              <Side name={sides[1].p.display_name} you={sides[1].p.id === me} total={sides[1].total} partial={sides[1].partial} wealth={sides[1].wealth} right />
             ) : (
               <div />
             )}
           </div>
           {sides.length === 2 && (
-            <p className="mt-5 border-t border-line pt-4 text-center text-sm">
-              {leader ? (
-                <>
-                  <strong>{leader.p.id === me ? 'Você lidera' : `${leader.p.display_name} lidera`}</strong> por{' '}
-                  <span className="num font-semibold">{dec(Math.abs(gap))}</span> pontos, contando a parcial da rodada.
-                </>
-              ) : (
-                'Empate, contando a parcial da rodada.'
-              )}
-            </p>
+            <>
+              <div className="mt-5 flex h-2.5 overflow-hidden rounded-full bg-fg/10" aria-hidden>
+                <i className="block h-full bg-fg" style={{ width: `${share}%` }} />
+                <i className="block h-full bg-accent/50" style={{ width: `${100 - share}%` }} />
+              </div>
+              <p className="mt-3 text-center text-sm">
+                {leader ? (
+                  <>
+                    <strong>{leader.p.id === me ? 'Você lidera' : `${leader.p.display_name} lidera`}</strong> por{' '}
+                    <span className="num font-semibold">{dec(Math.abs(gap))}</span> pontos, contando a parcial da rodada.
+                  </>
+                ) : (
+                  'Empate, contando a parcial da rodada.'
+                )}
+              </p>
+            </>
           )}
-          {closed.length > 0 && sides.length === 2 && (
-            <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          {(closed.length > 0 || round) && sides.length === 2 && (
+            <ul className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4 text-sm">
+              {round && (
+                <li className="flex items-center gap-3 rounded-lg bg-raised/60 px-3 py-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Rendimento estimado</span>
+                  <span className="num">
+                    <strong>+{incomeOf(myPartial, eco).toLocaleString('pt-BR')}</strong> Hoops
+                  </span>
+                </li>
+              )}
               {closed.map((r) => {
-                const [a, b] = sides.map((s) =>
-                  allScores.filter((x) => x.round_id === r.id && x.user_id === s.p.id).reduce((sum, x) => sum + x.fantasy, 0),
+                const [a, b] = sides.map((sd) =>
+                  allScores.filter((x) => x.round_id === r.id && x.user_id === sd.p.id).reduce((sum, x) => sum + x.fantasy, 0),
                 )
                 return (
-                  <li key={r.id} className="flex items-center justify-between rounded-lg bg-raised/60 px-3 py-2">
-                    <Link to={`/rodadas/${r.id}`} className="text-xs font-semibold uppercase tracking-wider text-muted hover:underline">
-                      Rodada {r.number}
+                  <li key={r.id}>
+                    <Link to={`/rodadas/${r.id}`} className="flex items-center gap-3 rounded-lg bg-raised/60 px-3 py-2 hover:bg-raised">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Rodada {r.number}</span>
+                      <span className="num">
+                        <span className={a >= b ? 'font-bold' : 'text-muted'}>{dec(a)}</span>
+                        <span className="mx-1.5 text-muted">x</span>
+                        <span className={b >= a ? 'font-bold' : 'text-muted'}>{dec(b)}</span>
+                      </span>
                     </Link>
-                    <span className="num">
-                      <span className={a >= b ? 'font-bold' : 'text-muted'}>{dec(a)}</span>
-                      <span className="mx-2 text-muted">x</span>
-                      <span className={b >= a ? 'font-bold' : 'text-muted'}>{dec(b)}</span>
-                    </span>
                   </li>
                 )
               })}
@@ -257,131 +280,150 @@ export default function Dashboard() {
           )}
         </section>
 
-        <Highlights items={highlights} />
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0">
+            <Highlights items={highlights} />
 
-        <div className="mt-8 grid gap-6 md:grid-cols-1">
-          {/* Meu elenco */}
-          <section className="card p-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-2xl">Seu elenco</h2>
-              <Link to="/elenco" className="link text-sm">
-                Ver completo
-              </Link>
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              {games.length === 0
-                ? 'Pontos fantasy já lançados na rodada.'
-                : playingToday === 0
-                  ? 'Ninguém do seu elenco joga hoje.'
-                  : `${playingToday} ${playingToday === 1 ? 'jogador seu joga' : 'jogadores seus jogam'} hoje.`}
-            </p>
-            <ul className="mt-3">
-              {mine.map(({ slot, player }) => {
-                if (!player) {
+            {/* Meu elenco */}
+            <section className="mt-8">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="font-display text-2xl">Seu elenco</h2>
+                <Link to="/elenco" className="link text-xs font-semibold uppercase tracking-[0.14em]">
+                  Abrir elenco
+                </Link>
+              </div>
+              <div className="deck-grid deck-sm mt-3" role="list">
+                {mine.map(({ slot, player }) => {
+                  if (!player) {
+                    return (
+                      <Link key={slot} to="/jogadores" role="listitem" className="deck-card is-empty" aria-label={`${SLOT_LABEL[slot]}: vaga livre`}>
+                        <span className="deck-empty">
+                          <b>{slot === 'SIXTH' ? '6º' : slot}</b>
+                          Vaga livre
+                        </span>
+                      </Link>
+                    )
+                  }
+                  const own = owners.filter((o) => o.user_id === me && o.player_id === player.id)
+                  const pts = own.reduce((sum, o) => sum + o.fantasy, 0)
+                  const [first, last] = splitName(player.name)
                   return (
-                    <li key={slot} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-raised text-[10px] text-muted">
-                        {slot === 'SIXTH' ? '6º' : slot}
+                    <Link
+                      key={slot}
+                      to={`/jogadores/${player.id}`}
+                      role="listitem"
+                      className="deck-card"
+                      style={{ '--tc': teamColor(player.nba_team), filter: 'none' } as React.CSSProperties}
+                    >
+                      <span className="deck-bg" />
+                      <span className="deck-photo">
+                        <Photo player={player} />
                       </span>
-                      <span className="flex-1 text-muted">Vaga livre ({SLOT_LABEL[slot]})</span>
-                      <Link to="/jogadores" className="link text-xs">
-                        Mercado
+                      <span className="deck-slot">{slot === 'SIXTH' ? '6º' : slot}</span>
+                      <span className="deck-avg">
+                        <b>{dec(pts, 1)}</b>
+                        <i>NA RODADA</i>
+                      </span>
+                      <span className="deck-info">
+                        <span className="deck-first">{first}</span>
+                        <span className="deck-last">{last}</span>
+                      </span>
+                    </Link>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
+
+          <aside className="space-y-4">
+            <section className="card p-5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Hoje no seu elenco</h2>
+              {todays.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">
+                  {games.length === 0 ? 'O calendário ainda não foi cadastrado.' : 'Ninguém do seu elenco joga hoje.'}
+                </p>
+              ) : (
+                <ul className="mt-2">
+                  {todays.map(({ player, g }) => {
+                    const home = g.home === player.nba_team
+                    const opp = home ? g.away : g.home
+                    return (
+                      <li key={player.id} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
+                        <TeamLogo abbr={opp} size={26} />
+                        <div className="min-w-0 flex-1">
+                          <Link to={`/jogadores/${player.id}`} className="font-medium leading-tight hover:underline">
+                            {player.name}
+                          </Link>
+                          <p className="text-xs text-muted">
+                            {home ? 'vs' : '@'} {opp}
+                            {g.tipoff ? ` · ${g.tipoff.slice(0, 5)}` : ''}
+                          </p>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <section className="card p-5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Lances esperando</h2>
+              {incoming.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">Nenhum lance esperando.</p>
+              ) : (
+                <ul className="mt-2">
+                  {incoming.map((b) => (
+                    <li key={b.id} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
+                      <span className="min-w-0 flex-1">
+                        <strong className="block font-medium leading-tight">{playerName(b.player_id)}</strong>
+                        <span className="text-xs text-muted">
+                          {nameOf(b.bidder_id)} oferece {hoops(b.amount)}
+                        </span>
+                      </span>
+                      <Link to="/lances" className="btn btn-sm">
+                        Ver
                       </Link>
                     </li>
-                  )
-                }
-                const own = owners.filter((o) => o.user_id === me && o.player_id === player.id)
-                const st = { games: own.length, fantasy: own.reduce((sum, o) => sum + o.fantasy, 0) }
-                const next = nextOf(player.nba_team)
-                const playsToday = next?.game_date === today
-                const opp = next ? (next.home === player.nba_team ? next.away : next.home) : null
-                return (
-                  <li key={slot} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
-                    <PlayerPhoto key={player.id} name={player.name} nbaId={player.nba_id} size={36} />
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/jogadores/${player.id}`} className="font-medium hover:underline">
-                        {player.name}
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="card p-5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Mercado</h2>
+              <div className="mt-3 flex gap-2" role="group" aria-label="Altas ou quedas">
+                <button className="chip" aria-pressed={tab === 'altas'} onClick={() => setTab('altas')}>
+                  Altas
+                </button>
+                <button className="chip" aria-pressed={tab === 'quedas'} onClick={() => setTab('quedas')}>
+                  Quedas
+                </button>
+              </div>
+              {market_list.length === 0 ? (
+                <p className="mt-3 text-sm text-muted">
+                  {lastChanges.length === 0
+                    ? 'Aparecem depois que a primeira rodada for fechada.'
+                    : tab === 'quedas'
+                      ? 'Nenhum jogador caiu.'
+                      : 'Nenhuma alta.'}
+                </p>
+              ) : (
+                <ul className="mt-2">
+                  {market_list.map((c, i) => (
+                    <li key={c.id} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
+                      <span className="w-4 font-bold text-muted">{i + 1}</span>
+                      <Link to={`/jogadores/${c.player_id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">
+                        {playerName(c.player_id)}
                       </Link>
-                      <p className="flex items-center gap-1.5 text-xs text-muted">
-                        {SLOT_LABEL[slot]} · {player.nba_team}
-                        {next && opp && (
-                          <>
-                            <span>·</span>
-                            <TeamLogo abbr={opp} size={14} />
-                            <span className={playsToday ? 'font-semibold text-fg' : ''}>
-                              {playsToday ? 'hoje' : short(next.game_date)}
-                            </span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <div className="num text-right">
-                      <p className="font-bold">{dec(st.fantasy)}</p>
-                      <p className="text-[11px] text-muted">
-                        {st.games} {st.games === 1 ? 'jogo' : 'jogos'}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        </div>
-
-        <div className="mt-6 grid gap-6 md:grid-cols-3">
-          <section>
-            <h2 className="font-display text-2xl">Lances esperando</h2>
-            <ul className="mt-3 border-t border-line">
-              {incoming.map((b) => (
-                <li key={b.id} className="border-b border-line">
-                  <Link to="/lances" className="block py-3 text-sm hover:bg-raised">
-                    {nameOf(b.bidder_id)} oferece <strong>{hoops(b.amount)}</strong> por {playerName(b.player_id)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {incoming.length === 0 && <p className="mt-3 text-sm text-muted">Nenhum lance esperando.</p>}
-          </section>
-
-          <section>
-            <h2 className="font-display text-2xl">Maiores altas</h2>
-            <ul className="mt-3 border-t border-line">
-              {rises.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 border-b border-line py-3 text-sm">
-                  <Link to={`/jogadores/${c.player_id}`} className="hover:underline">
-                    {playerName(c.player_id)}
-                  </Link>
-                  <span className="num text-xs">
-                    <Delta value={delta(c)} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {rises.length === 0 && (
-              <p className="mt-3 text-sm text-muted">Aparecem depois que a primeira rodada for fechada.</p>
-            )}
-          </section>
-
-          <section>
-            <h2 className="font-display text-2xl">Maiores quedas</h2>
-            <ul className="mt-3 border-t border-line">
-              {falls.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 border-b border-line py-3 text-sm">
-                  <Link to={`/jogadores/${c.player_id}`} className="hover:underline">
-                    {playerName(c.player_id)}
-                  </Link>
-                  <span className="num text-xs">
-                    <Delta value={delta(c)} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {falls.length === 0 && (
-              <p className="mt-3 text-sm text-muted">
-                {lastChanges.length === 0 ? 'Aparecem depois que a primeira rodada for fechada.' : 'Nenhum jogador caiu.'}
-              </p>
-            )}
-          </section>
+                      <span className="num text-xs">
+                        <Delta value={delta(c)} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </aside>
         </div>
       </main>
     </Shell>

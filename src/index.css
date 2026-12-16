@@ -1006,3 +1006,27 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* versão menor das cartas do elenco (página Início) */
+.deck-sm {
+  gap: 10px;
+}
+.deck-sm .deck-slot {
+  font-size: 11px;
+  padding: 2px 6px;
+}
+.deck-sm .deck-avg b {
+  font-size: 20px;
+}
+.deck-sm .deck-avg i {
+  font-size: 7px;
+}
+.deck-sm .deck-first {
+  font-size: 10.5px;
+}
+.deck-sm .deck-last {
+  font-size: 13px;
+}
+.deck-sm .deck-info {
+  padding-bottom: 9px;
+}
