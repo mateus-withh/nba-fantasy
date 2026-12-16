@@ -1030,3 +1030,33 @@
 .deck-sm .deck-info {
   padding-bottom: 9px;
 }
+
+/* Perfil: coleção de cartas de destaque */
+.pf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (min-width: 640px) {
+  .pf-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .pf-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.pf-card {
+  aspect-ratio: 3 / 4.2;
+}
+.pf-card .deck-photo {
+  top: 12%;
+  height: 52%;
+}
+.pf-card.is-gold {
+  box-shadow: 0 0 0 2px #f4c64a, 0 8px 22px rgb(0 0 0 / 0.4);
+}
+.pf-card .hl-value {
+  font-size: 30px;
+}

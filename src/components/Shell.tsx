@@ -92,6 +92,9 @@ export default function Shell({ children }: { children: ReactNode }) {
             <NavLink to="/historico" className={link}>
               Histórico
             </NavLink>
+            <NavLink to="/perfil" className={link}>
+              Perfil
+            </NavLink>
           </nav>
 
           <div className="ml-auto flex items-center gap-5 text-sm">
@@ -164,6 +167,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               ['/rodadas', 'Rodadas'],
               ['/ranking', 'Ranking'],
               ['/historico', 'Histórico'],
+              ['/perfil', 'Perfil'],
             ].map(([to, label]) => (
               <li key={to}>
                 <NavLink to={to} className="block border-b border-line py-3 font-medium aria-[current=page]:text-accent">

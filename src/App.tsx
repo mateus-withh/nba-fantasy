@@ -11,6 +11,7 @@ import Rounds from '@/pages/Rounds'
 import RoundDetail from '@/pages/RoundDetail'
 import Ranking from '@/pages/Ranking'
 import History from '@/pages/History'
+import Profile from '@/pages/Profile'
 import PlayerDetail from '@/pages/PlayerDetail'
 import RealtimeSync from '@/components/RealtimeSync'
 
@@ -85,6 +86,14 @@ export default function App() {
           element={
             <Protected>
               <Ranking />
+            </Protected>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <Protected>
+              <Profile />
             </Protected>
           }
         />
