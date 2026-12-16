@@ -12,6 +12,10 @@ interface FiltersState {
   minPrice: string
   maxPrice: string
   sort: string
+  page: number
+  view: 'cards' | 'table'
+  setPage: (v: number) => void
+  setView: (v: 'cards' | 'table') => void
   setPos: (v: Position | 'ALL') => void
   setQ: (v: string) => void
   setTeam: (v: string) => void
@@ -26,17 +30,22 @@ export const useMarketFilters = create<FiltersState>((set) => ({
   pos: 'ALL',
   q: '',
   team: '',
-  onlyFree: false,
+  onlyFree: true,
   canAfford: false,
   minPrice: '',
   maxPrice: '',
-  sort: 'name',
-  setPos: (pos) => set({ pos }),
-  setQ: (q) => set({ q }),
-  setTeam: (team) => set({ team }),
-  setOnlyFree: (onlyFree) => set({ onlyFree }),
-  setCanAfford: (canAfford) => set({ canAfford }),
-  setMinPrice: (minPrice) => set({ minPrice }),
-  setMaxPrice: (maxPrice) => set({ maxPrice }),
-  setSort: (sort) => set({ sort }),
+  sort: 'avg',
+  page: 1,
+  view: 'cards',
+  setPage: (page) => set({ page }),
+  setView: (view) => set({ view, page: 1 }),
+  // Mudar qualquer filtro volta para a primeira página
+  setPos: (pos) => set({ pos, page: 1 }),
+  setQ: (q) => set({ q, page: 1 }),
+  setTeam: (team) => set({ team, page: 1 }),
+  setOnlyFree: (onlyFree) => set({ onlyFree, page: 1 }),
+  setCanAfford: (canAfford) => set({ canAfford, page: 1 }),
+  setMinPrice: (minPrice) => set({ minPrice, page: 1 }),
+  setMaxPrice: (maxPrice) => set({ maxPrice, page: 1 }),
+  setSort: (sort) => set({ sort, page: 1 }),
 }))

@@ -689,3 +689,320 @@
   background: #fff;
   color: #0b1356;
 }
+
+/* ---------- Cartinhas da aba Jogadores ---------- */
+.pcard-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .pcard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .pcard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pcard {
+  --tc: #1e2b9a;
+  position: relative;
+  aspect-ratio: 3 / 4.7;
+  border-radius: 14px;
+  transition: transform 0.18s;
+}
+.pcard.is-off {
+  opacity: 0.55;
+}
+.pcard:hover,
+.pcard.is-open {
+  z-index: 30;
+}
+.pcard-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: #0a1150;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.pcard:hover .pcard-face,
+.pcard.is-open .pcard-face {
+  transform: translateY(-4px);
+  border-color: rgb(255 255 255 / 0.75);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.5);
+}
+.pcard .deck-photo {
+  top: 9%;
+  height: 42%;
+}
+.pcard .deck-slot {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.pcard .deck-avg b {
+  font-size: 21px;
+}
+.pcard .deck-avg i {
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+}
+.pcard-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 9px 9px;
+  background: linear-gradient(0deg, rgb(3 7 40 / 0.97) 62%, transparent);
+}
+.pcard-first,
+.pcard-last {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.pcard-first {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.pcard-last {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.pcard-price {
+  margin-top: 6px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.pcard-price b {
+  font-size: 14px;
+}
+.pcard-next {
+  margin-top: 5px;
+  padding-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid var(--color-line);
+  font-size: 10.5px;
+  color: var(--color-muted);
+  min-height: 24px;
+}
+.pcard-next b {
+  color: #fff;
+  font-weight: 600;
+}
+.pcard-own {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.pcard-own.is-free {
+  color: var(--color-up);
+}
+.pcard-own.is-me {
+  color: var(--color-accent);
+}
+/* painel de detalhes */
+.pcard-pop {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgb(10 17 80 / 0.98);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  box-shadow: 0 20px 44px rgb(0 0 0 / 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 40;
+}
+.pcard.is-open .pcard-pop {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+@media (hover: hover) {
+  .pcard:hover .pcard-pop {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+/* nas pontas da linha o painel não sai da tela (6 colunas) */
+@media (min-width: 901px) {
+  .pcard:nth-child(6n + 1) .pcard-pop,
+  .pcard:nth-child(6n + 2) .pcard-pop {
+    left: 0;
+    transform: translate(0, -50%) scale(0.96);
+  }
+  .pcard:nth-child(6n + 1).is-open .pcard-pop,
+  .pcard:nth-child(6n + 2).is-open .pcard-pop,
+  .pcard:nth-child(6n + 1):hover .pcard-pop,
+  .pcard:nth-child(6n + 2):hover .pcard-pop {
+    transform: translate(0, -50%) scale(1);
+  }
+  .pcard:nth-child(6n) .pcard-pop,
+  .pcard:nth-child(6n + 5) .pcard-pop {
+    left: auto;
+    right: 0;
+    transform: translate(0, -50%) scale(0.96);
+  }
+  .pcard:nth-child(6n).is-open .pcard-pop,
+  .pcard:nth-child(6n + 5).is-open .pcard-pop,
+  .pcard:nth-child(6n):hover .pcard-pop,
+  .pcard:nth-child(6n + 5):hover .pcard-pop {
+    transform: translate(0, -50%) scale(1);
+  }
+}
+/* telas pequenas ou de toque: o painel abre embaixo, ocupando a largura */
+@media (max-width: 900px), (hover: none) {
+  .pcard-pop {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 5.25rem;
+    width: auto;
+    max-height: 68vh;
+    overflow: auto;
+    border-radius: 18px;
+    transform: translateY(12px);
+  }
+  .pcard.is-open .pcard-pop {
+    transform: translateY(0);
+  }
+  .pcard:hover .pcard-pop {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pcard.is-open:hover .pcard-pop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.pcard-pop-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pcard-pop h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.pcard-pop-head p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.pcard-close {
+  align-self: flex-start;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (hover: hover) and (min-width: 901px) {
+  .pcard-close {
+    display: none;
+  }
+}
+.pcard-stats {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.pcard-stats div {
+  padding: 5px 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.07);
+}
+.pcard-stats b {
+  display: block;
+  font-size: 14px;
+}
+.pcard-stats span {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+}
+.pcard-hint {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  color: var(--color-muted);
+}
+.pcard-last3 {
+  margin-top: 10px;
+  font-size: 11px;
+}
+.pcard-last3 p {
+  margin: 0 0 3px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.pcard-last3 div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.pcard-last3 div:last-child {
+  border: 0;
+}
+.pcard-rows {
+  margin-top: 8px;
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+}
+.pcard-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pcard-rows span {
+  color: var(--color-muted);
+}
+.pcard-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

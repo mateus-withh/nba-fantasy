@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Lock, Search } from 'lucide-react'
+import { LayoutGrid, Lock, Search, Table2 } from 'lucide-react'
 import Shell from '@/components/Shell'
 import PlayerForm from '@/components/PlayerForm'
 import ImportPanel from '@/components/ImportPanel'
@@ -11,10 +11,13 @@ import BidForm from '@/components/BidForm'
 import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
 import PlayerPhoto from '@/components/PlayerPhoto'
+import PlayerCard from '@/components/PlayerCard'
+import type { NextGame } from '@/components/PlayerCard'
 import { teamInfo } from '@/lib/teams'
-import { currentRound, gamesPerTeam } from '@/lib/schedule'
+import { currentRound, gamesPerTeam, playsIn, todayISO } from '@/lib/schedule'
 import { useGames } from '@/store/games'
 import { useMarketFilters } from '@/store/marketFilters'
+import { useMarketStats } from '@/store/marketStats'
 import { useAuth } from '@/store/auth'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
@@ -47,14 +50,34 @@ export default function Players() {
   const {
     pos, setPos, q, setQ, team, setTeam, onlyFree, setOnlyFree,
     canAfford, setCanAfford, minPrice, setMinPrice, maxPrice, setMaxPrice, sort, setSort,
+    page, setPage, view, setView,
   } = useMarketFilters()
+  const mstats = useMarketStats((s) => s.byPlayer)
+  const loadStats = useMarketStats((s) => s.load)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Player | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   useEffect(() => {
     void load()
     void loadRoster()
-  }, [load, loadRoster])
+    void loadStats()
+  }, [load, loadRoster, loadStats])
+
+  // Clicar fora ou apertar Esc fecha o painel da cartinha
+  useEffect(() => {
+    if (!openId) return
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('.pcard.is-open')) setOpenId(null)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenId(null)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [openId])
 
   const active = players.filter((p) => p.active)
   const ownerOf = new Map(slots.map((s) => [s.player_id, s.user_id]))
@@ -65,6 +88,7 @@ export default function Players() {
   const cashNow = wallets.find((w) => w.user_id === me)?.cash ?? 0
   const sorters: Record<string, (a: Player, b: Player) => number> = {
     name: (a, b) => a.name.localeCompare(b.name, 'pt-BR'),
+    avg: (a, b) => (mstats.get(b.id)?.avg ?? -1) - (mstats.get(a.id)?.avg ?? -1) || a.name.localeCompare(b.name, 'pt-BR'),
     priceAsc: (a, b) => a.price - b.price,
     priceDesc: (a, b) => b.price - a.price,
     rise: (a, b) => (deltas.get(b.id) ?? 0) - (deltas.get(a.id) ?? 0),
@@ -83,17 +107,30 @@ export default function Players() {
     )
     .sort(sorters[sort])
   const filtering =
-    pos !== 'ALL' || team !== '' || onlyFree || canAfford || minPrice !== '' || maxPrice !== '' || q !== '' || sort !== 'name'
+    pos !== 'ALL' || team !== '' || !onlyFree || canAfford || minPrice !== '' || maxPrice !== '' || q !== '' || sort !== 'avg'
+
+  // Nas cartinhas, jogador inativo só aparece para o admin; a tabela continua mostrando todos
+  const cards = view === 'cards'
+  const list = cards ? visible.filter((p) => p.active || isAdmin) : visible
+  const PER = 12
+  const pages = Math.max(1, Math.ceil(list.length / PER))
+  const cur = Math.min(page, pages)
+  const pageList = cards ? list.slice((cur - 1) * PER, cur * PER) : list
+  const today = todayISO()
+  const nextOf = (p: Player): NextGame | null => {
+    const g = games.filter((x) => x.game_date >= today && playsIn(x, p.nba_team)).sort((a, b) => a.game_date.localeCompare(b.game_date))[0]
+    return g ? { opp: g.home === p.nba_team ? g.away : g.home, home: g.home === p.nba_team, date: g.game_date, tipoff: g.tipoff } : null
+  }
 
   function clearFilters() {
     setPos('ALL')
     setTeam('')
-    setOnlyFree(false)
     setCanAfford(false)
     setMinPrice('')
     setMaxPrice('')
     setQ('')
-    setSort('name')
+    setSort('avg')
+    setOnlyFree(true)
   }
   const mySlots = new Set<SlotKey>([
     ...slots.filter((s) => s.user_id === me).map((s) => s.slot),
@@ -113,17 +150,81 @@ export default function Players() {
     setActionError(await buy(p.id, slot))
   }
 
+  const renderActions = (p: Player, owner: string | undefined, cls = 'flex items-center justify-end gap-2 whitespace-nowrap') => (
+    <div className={cls}>
+                        {!owner && p.active && (
+                          <>
+                            {positionsOf(p).map((ps) => (
+                              <button
+                                key={ps}
+                                className="btn btn-sm"
+                                disabled={!marketOpen || mySlots.has(ps) || myCash < cost(p)}
+                                onClick={() => void purchase(p, ps)}
+                              >
+                                {p.position2 ? `Comprar ${ps}` : 'Comprar'}
+                              </button>
+                            ))}
+                            <button
+                              className="btn-ghost btn-sm"
+                              disabled={!marketOpen || mySlots.has('SIXTH') || myCash < cost(p)}
+                              onClick={() => void purchase(p, 'SIXTH')}
+                            >
+                              6º homem
+                            </button>
+                          </>
+                        )}
+                        {owner && owner !== me && p.active &&
+                          (openBidOn.has(p.id) ? (
+                            <span className="text-xs text-muted">Lance aberto</span>
+                          ) : (
+                            <button className="btn-ghost btn-sm" disabled={!marketOpen} onClick={() => openBid(p)}>
+                              Dar lance
+                            </button>
+                          ))}
+                        {isAdmin && (
+                          <>
+                            <button
+                              className="link text-xs"
+                              onClick={() => {
+                                setEditing(p)
+                                window.scrollTo({ top: 0, behavior: 'smooth' })
+                              }}
+                            >
+                              Editar
+                            </button>
+                            <button className="link text-xs" onClick={() => void toggle(p)}>
+                              {p.active ? 'Desativar' : 'Ativar'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+  )
+
+  function openBid(p: Player) {
+    setOpenId(null)
+    setBidding(p)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   async function toggle(p: Player) {
     setActionError(await setActive(p.id, !p.active))
   }
 
   return (
     <Shell>
-      <main className="mx-auto max-w-5xl px-5 py-8">
+      <main className={`mx-auto px-5 py-8 ${cards ? 'max-w-7xl' : 'max-w-5xl'}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-4xl">Jogadores</h1>
             <p className="mt-1 text-sm text-muted">{active.length} ativos no mercado</p>
+          </div>
+          <div className="flex gap-1" role="group" aria-label="Modo de exibição">
+            <button className="chip inline-flex items-center gap-1.5" aria-pressed={cards} onClick={() => setView('cards')}>
+              <LayoutGrid size={14} aria-hidden /> Cartinhas
+            </button>
+            <button className="chip inline-flex items-center gap-1.5" aria-pressed={!cards} onClick={() => setView('table')}>
+              <Table2 size={14} aria-hidden /> Tabela
+            </button>
           </div>
         </div>
 
@@ -202,6 +303,7 @@ export default function Players() {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select aria-label="Ordenar por" className="input w-auto" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="avg">Ordenar: média fantasy</option>
             <option value="name">Ordenar: nome</option>
             <option value="priceAsc">Ordenar: menor preço</option>
             <option value="priceDesc">Ordenar: maior preço</option>
@@ -236,7 +338,9 @@ export default function Players() {
               Limpar filtros
             </button>
           )}
-          <span className="ml-auto text-sm text-muted">{visible.length} jogadores</span>
+          <span className="ml-auto text-sm text-muted">
+            {list.length} jogadores{cards && pages > 1 ? ` · página ${cur} de ${pages}` : ''}
+          </span>
         </div>
 
         {(error || actionError) && (
@@ -245,6 +349,78 @@ export default function Players() {
           </p>
         )}
 
+        {cards ? (
+          <div className="mt-4 space-y-4">
+            {team && (
+              <aside className="card flex items-center gap-4 p-4">
+                <TeamLogo key={team} abbr={team} size={56} />
+                <div>
+                  <p className="font-display text-2xl leading-none">{team}</p>
+                  <p className="text-sm text-muted">{teamInfo(team)?.name ?? 'Time'}</p>
+                </div>
+                <p className="ml-auto text-sm">
+                  {teamPlayers.length} jogadores, <span className="text-up">{teamFree} livres</span>
+                </p>
+              </aside>
+            )}
+            {!loading && list.length === 0 ? (
+              <p className="card p-6 text-sm text-muted">
+                {players.length === 0 ? 'Nenhum jogador cadastrado ainda.' : 'Nenhum jogador com esse filtro.'}
+              </p>
+            ) : (
+              <div className="pcard-grid" role="list">
+                {pageList.map((p) => {
+                  const owner = ownerOf.get(p.id)
+                  const noCash = !owner && p.active && myCash < cost(p)
+                  return (
+                    <PlayerCard
+                        key={p.id}
+                        player={p}
+                        stat={mstats.get(p.id)}
+                        next={nextOf(p)}
+                        delta={deltas.get(p.id)}
+                        owner={owner ? ownerName(owner) : null}
+                        mine={owner === me}
+                        gamesInRound={games.length > 0 && gamesByTeam.size > 0 ? (gamesByTeam.get(p.nba_team) ?? 0) : null}
+                        open={openId === p.id}
+                        onToggle={() => setOpenId(openId === p.id ? null : p.id)}
+                        actions={renderActions(p, owner, 'contents')}
+                        note={noCash ? 'Sem caixa suficiente para comprar agora.' : undefined}
+                    />
+                  )
+                })}
+              </div>
+            )}
+            {pages > 1 && (
+              <nav className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Páginas">
+                <button className="chip" disabled={cur === 1} onClick={() => setPage(cur - 1)} aria-label="Página anterior">
+                  ‹
+                </button>
+                {Array.from({ length: pages }, (_, i) => i + 1)
+                  .filter((n) => n === 1 || n === pages || Math.abs(n - cur) <= 2)
+                  .map((n, i, arr) => (
+                    <span key={n} className="contents">
+                      {i > 0 && n - arr[i - 1] > 1 && <span className="px-1 text-muted">…</span>}
+                      <button
+                        className="chip"
+                        aria-pressed={n === cur}
+                        aria-label={`Página ${n}`}
+                        onClick={() => {
+                          setPage(n)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                      >
+                        {n}
+                      </button>
+                    </span>
+                  ))}
+                <button className="chip" disabled={cur === pages} onClick={() => setPage(cur + 1)} aria-label="Próxima página">
+                  ›
+                </button>
+              </nav>
+            )}
+          </div>
+        ) : (
         <div className={`mt-4 grid gap-4 ${team ? 'md:grid-cols-[15rem_1fr]' : ''}`}>
           {team && (
             <aside className="card flex items-center gap-4 p-5 md:sticky md:top-20 md:flex-col md:items-start md:self-start">
@@ -317,53 +493,7 @@ export default function Players() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                        {!owner && p.active && (
-                          <>
-                            {positionsOf(p).map((ps) => (
-                              <button
-                                key={ps}
-                                className="btn btn-sm"
-                                disabled={!marketOpen || mySlots.has(ps) || myCash < cost(p)}
-                                onClick={() => void purchase(p, ps)}
-                              >
-                                {p.position2 ? `Comprar ${ps}` : 'Comprar'}
-                              </button>
-                            ))}
-                            <button
-                              className="btn-ghost btn-sm"
-                              disabled={!marketOpen || mySlots.has('SIXTH') || myCash < cost(p)}
-                              onClick={() => void purchase(p, 'SIXTH')}
-                            >
-                              6º homem
-                            </button>
-                          </>
-                        )}
-                        {owner && owner !== me && p.active &&
-                          (openBidOn.has(p.id) ? (
-                            <span className="text-xs text-muted">Lance aberto</span>
-                          ) : (
-                            <button className="btn-ghost btn-sm" disabled={!marketOpen} onClick={() => setBidding(p)}>
-                              Dar lance
-                            </button>
-                          ))}
-                        {isAdmin && (
-                          <>
-                            <button
-                              className="link text-xs"
-                              onClick={() => {
-                                setEditing(p)
-                                window.scrollTo({ top: 0, behavior: 'smooth' })
-                              }}
-                            >
-                              Editar
-                            </button>
-                            <button className="link text-xs" onClick={() => void toggle(p)}>
-                              {p.active ? 'Desativar' : 'Ativar'}
-                            </button>
-                          </>
-                        )}
-                      </div>
+                      {renderActions(p, owner)}
                     </td>
                   </tr>
                 )
@@ -381,6 +511,7 @@ export default function Players() {
           )}
           </div>
         </div>
+        )}
       </main>
       {dialog}
     </Shell>
