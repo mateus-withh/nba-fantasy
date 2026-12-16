@@ -1060,3 +1060,37 @@
 .pf-card .hl-value {
   font-size: 30px;
 }
+
+/* Foto grande no painel do Elenco */
+.hero-photo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  top: 0;
+  width: 46%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+  opacity: 0.4;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+}
+.hero-photo img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.hero-photo .deck-initials {
+  align-self: center;
+  margin-right: 2rem;
+  font-size: 90px;
+}
+@media (min-width: 640px) {
+  .hero-photo {
+    width: 40%;
+    opacity: 1;
+  }
+}

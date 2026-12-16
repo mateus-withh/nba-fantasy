@@ -4,6 +4,7 @@ import RosterDeck from '@/components/RosterDeck'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { sellConfirm } from '@/lib/confirmTexts'
 import Delta from '@/components/Delta'
+import { Photo } from '@/components/RosterDeck'
 import TeamLogo from '@/components/TeamLogo'
 import { splitName } from '@/lib/names'
 import { teamColor } from '@/lib/teamColors'
@@ -139,6 +140,11 @@ export default function RosterView({ userId, editable, onError }: Props) {
         aria-live="polite"
       >
         <span aria-hidden className="absolute inset-0 opacity-50" style={{ background: 'linear-gradient(95deg, var(--tc), transparent 60%)' }} />
+        {player && (
+          <span aria-hidden className="hero-photo">
+            <Photo key={player.id} player={player} />
+          </span>
+        )}
         <div className="relative">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
