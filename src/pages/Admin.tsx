@@ -38,7 +38,9 @@ export default function Admin() {
   const tab = TABS.find((t) => t.id === params.get('aba'))?.id ?? 'rodadas'
   const active = TABS.find((t) => t.id === tab)!
 
-  useEffect(() => window.scrollTo({ top: 0 }), [tab])
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [tab])
 
   if (loading || !profile) return <Shell><p className="p-8">Carregando…</p></Shell>
   if (profile.role !== 'admin') return <Navigate to="/" replace />
