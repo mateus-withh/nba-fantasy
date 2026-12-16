@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Handshake, Home, Menu, Search, Users, X } from 'lucide-react'
+import { Handshake, Home, Menu, Search, ShieldCheck, Users, X } from 'lucide-react'
 import { useAuth } from '@/store/auth'
 import { supabase } from '@/lib/supabase'
 import { hoops } from '@/lib/money'
@@ -66,10 +66,10 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
           <LogoMark />
 
-          <nav className="hidden gap-6 md:flex" aria-label="Principal">
+          <nav className="hidden items-center gap-5 md:flex" aria-label="Principal">
             <NavLink to="/" end className={link}>
               Início
             </NavLink>
@@ -95,6 +95,11 @@ export default function Shell({ children }: { children: ReactNode }) {
             <NavLink to="/perfil" className={link}>
               Perfil
             </NavLink>
+            {profile?.role === 'admin' && (
+              <NavLink to="/admin" className="admin-nav">
+                <ShieldCheck size={13} aria-hidden /> Admin
+              </NavLink>
+            )}
           </nav>
 
           <div className="ml-auto flex items-center gap-5 text-sm">
@@ -168,6 +173,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               ['/ranking', 'Ranking'],
               ['/historico', 'Histórico'],
               ['/perfil', 'Perfil'],
+              ...(profile?.role === 'admin' ? [['/admin', 'Admin']] : []),
             ].map(([to, label]) => (
               <li key={to}>
                 <NavLink to={to} className="block border-b border-line py-3 font-medium aria-[current=page]:text-accent">

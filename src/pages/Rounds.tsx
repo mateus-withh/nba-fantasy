@@ -1,13 +1,8 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { ShieldCheck } from 'lucide-react'
 import Shell from '@/components/Shell'
-import ValuationSettings from '@/components/ValuationSettings'
-import BackupPanel from '@/components/BackupPanel'
 import ScoringSettings from '@/components/ScoringSettings'
-import ScheduleImport from '@/components/ScheduleImport'
-import MarketControl from '@/components/MarketControl'
-import EconomyControl from '@/components/EconomyControl'
 import { addDays } from '@/lib/schedule'
 import { useAuth } from '@/store/auth'
 import { useRoster } from '@/store/roster'
@@ -17,37 +12,17 @@ export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 export const fmtDate = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR')
 
-const field = 'input mt-1'
-
 export default function Rounds() {
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
-  const { rounds, load, createRound, allScores, loadAllScores } = useRounds()
+  const { rounds, load, allScores, loadAllScores } = useRounds()
   const { profiles, load: loadRoster } = useRoster()
-  const [num, setNum] = useState('')
-  const [startsOn, setStartsOn] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
   useEffect(() => {
     void load()
     void loadAllScores()
     void loadRoster()
   }, [load, loadAllScores, loadRoster])
 
-  const nextNumber = (rounds[0]?.number ?? 0) + 1
   const current = [...rounds].reverse().find((r) => r.status !== 'closed')
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!startsOn) return setError('Informe o dia em que a semana começa.')
-    const err = await createRound({
-      number: num ? Number(num) : nextNumber,
-      starts_on: startsOn,
-    })
-    if (err) return setError(err)
-    setError(null)
-    setNum('')
-    setStartsOn('')
-  }
 
   return (
     <Shell>
@@ -61,42 +36,12 @@ export default function Rounds() {
         </p>
 
         {isAdmin && (
-          <form onSubmit={submit} className="mt-8 card p-4">
-            <h2 className="font-semibold">Nova rodada</h2>
-            <div className="mt-3 grid gap-3 text-sm sm:grid-cols-[6rem_1fr_auto] sm:items-end">
-              <label>
-                Número
-                <input
-                  type="number"
-                  min={1}
-                  className={field}
-                  placeholder={String(nextNumber)}
-                  value={num}
-                  onChange={(e) => setNum(e.target.value)}
-                />
-              </label>
-              <label>
-                Semana começa em
-                <input type="date" className={field} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
-              </label>
-              <button type="submit" className="btn">
-                Criar rodada
-              </button>
-            </div>
-            {error && (
-              <p role="alert" className="mt-2 text-sm font-medium">
-                {error}
-              </p>
-            )}
-          </form>
+          <Link to="/admin?aba=rodadas" className="admin-link mt-6">
+            <ShieldCheck size={18} aria-hidden /> Criar rodada, importar jogos e outras ferramentas ficam no Painel do administrador →
+          </Link>
         )}
 
         <ScoringSettings />
-        {isAdmin && <ValuationSettings />}
-        {isAdmin && <MarketControl />}
-        {isAdmin && <EconomyControl />}
-        {isAdmin && <ScheduleImport />}
-        {isAdmin && <BackupPanel />}
 
         <ul className="mt-8 space-y-3">
           {rounds.map((r) => {

@@ -1,10 +1,9 @@
 import BackLink from '@/components/BackLink'
 import PlayerLink from '@/components/PlayerLink'
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ShieldCheck } from 'lucide-react'
 import Shell from '@/components/Shell'
-import StatsImport from '@/components/StatsImport'
-import StatForm from '@/components/StatForm'
 import { fmtDate } from '@/pages/Rounds'
 import { useAuth } from '@/store/auth'
 import { usePlayers } from '@/store/players'
@@ -24,12 +23,11 @@ const pts = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2,
 export default function RoundDetail() {
   const { id = '' } = useParams()
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
-  const { rounds, stats, scores, owners, load, loadRound, closeRound, recalc, deleteDay } = useRounds()
+  const { rounds, stats, scores, owners, load, loadRound } = useRounds()
   const { players, load: loadPlayers } = usePlayers()
   const { profiles, load: loadRoster } = useRoster()
   const eco = useGames((s) => s.eco)
   const changes = usePrices((s) => s.changes).filter((c) => c.round_id === id)
-  const [actionMsg, setActionMsg] = useState<string | null>(null)
 
   useEffect(() => {
     void load()
@@ -56,13 +54,7 @@ export default function RoundDetail() {
   }
   const rows = closed ? scores : [...live.values()]
   const scored = profiles.filter((p) => rows.some((s) => s.user_id === p.id))
-  const days = [...new Set(owners.map((o) => o.game_date))].sort()
   const sortedStats = [...stats].sort((a, b) => b.fantasy - a.fantasy)
-
-  async function onClose() {
-    if (!window.confirm('Fechar a rodada? A pontuação dos elencos será registrada.')) return
-    setActionMsg(await closeRound(id))
-  }
 
   return (
     <Shell>
@@ -72,12 +64,6 @@ export default function RoundDetail() {
         <p className="mt-2">
           Semana de {fmtDate(round.starts_on)} a {fmtDate(addDays(round.starts_on, 6))}, {roundStatus(round)}
         </p>
-
-        {actionMsg && (
-          <p role="alert" className="mt-4 font-medium">
-            {actionMsg}
-          </p>
-        )}
 
         <section className="mt-8">
           <h2 className="font-display text-3xl">{closed ? 'Pontuação' : 'Pontuação parcial'}</h2>
@@ -125,58 +111,9 @@ export default function RoundDetail() {
         </section>
 
         {isAdmin && (
-          <section className="mt-10 space-y-6 card p-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <h2 className="font-semibold">Ferramentas do admin</h2>
-              {!closed && (
-                <button onClick={() => void onClose()} className="btn">
-                  Fechar rodada
-                </button>
-              )}
-              {closed && (
-                <button
-                  onClick={async () => setActionMsg(await recalc(id))}
-                  className="btn"
-                >
-                  Recalcular pontos
-                </button>
-              )}
-            </div>
-            <details>
-              <summary className="cursor-pointer font-semibold">Importar os jogos de um dia</summary>
-              <StatsImport roundId={id} />
-            </details>
-            <details>
-              <summary className="cursor-pointer font-semibold">Lançar ou corrigir um jogo</summary>
-              <StatForm roundId={id} />
-            </details>
-            {days.length > 0 && (
-              <details>
-                <summary className="cursor-pointer font-semibold">Dias lançados</summary>
-                <ul className="mt-3 text-sm">
-                  {days.map((d) => {
-                    const n = owners.filter((o) => o.game_date === d).length
-                    return (
-                      <li key={d} className="flex items-center gap-4 border-b border-line py-2">
-                        <span className="w-24 font-semibold">{fmtDate(d)}</span>
-                        <span className="flex-1">{n} {n === 1 ? 'jogo' : 'jogos'}</span>
-                        <button
-                          className="btn-ghost btn-sm"
-                          onClick={async () => {
-                            if (!window.confirm(`Apagar os ${n} jogos de ${fmtDate(d)}?`)) return
-                            setActionMsg(await deleteDay(id, d))
-                          }}
-                        >
-                          Apagar dia
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {closed && <p className="mt-2 text-sm">Depois de apagar ou corrigir jogos, use "Recalcular pontos".</p>}
-              </details>
-            )}
-          </section>
+          <Link to="/admin?aba=rodadas" className="admin-link mt-8">
+            <ShieldCheck size={18} aria-hidden /> Fechar, recalcular e lançar jogos desta rodada: Painel do administrador →
+          </Link>
         )}
 
         {changes.length > 0 && (

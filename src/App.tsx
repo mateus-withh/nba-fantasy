@@ -12,6 +12,7 @@ import RoundDetail from '@/pages/RoundDetail'
 import Ranking from '@/pages/Ranking'
 import History from '@/pages/History'
 import Profile from '@/pages/Profile'
+import Admin from '@/pages/Admin'
 import PlayerDetail from '@/pages/PlayerDetail'
 import RealtimeSync from '@/components/RealtimeSync'
 
@@ -86,6 +87,14 @@ export default function App() {
           element={
             <Protected>
               <Ranking />
+            </Protected>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <Protected>
+              <Admin />
             </Protected>
           }
         />

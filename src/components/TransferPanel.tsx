@@ -5,8 +5,8 @@ import { useAuth } from '@/store/auth'
 import { useTeams } from '@/store/teams'
 import type { Player } from '@/types'
 
-export default function TransferPanel({ player }: { player: Player }) {
-  const isAdmin = useAuth((s) => s.profile?.role === 'admin')
+export default function TransferPanel({ player, adminTools = false }: { player: Player; adminTools?: boolean }) {
+  const isAdmin = useAuth((s) => s.profile?.role === 'admin') && adminTools
   const teams = useTeams((s) => s.teams)
   const all = useTeams((s) => s.transfers)
   const transfer = useTeams((s) => s.transfer)

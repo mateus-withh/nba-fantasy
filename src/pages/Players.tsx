@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LayoutGrid, Lock, Search, Table2 } from 'lucide-react'
 import Shell from '@/components/Shell'
-import PlayerForm from '@/components/PlayerForm'
-import ImportPanel from '@/components/ImportPanel'
-import TransferImport from '@/components/TransferImport'
 import { posLabel, positionsOf } from '@/lib/slots'
-import PhotoIdsPanel from '@/components/PhotoIdsPanel'
 import BidForm from '@/components/BidForm'
 import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
@@ -37,7 +33,7 @@ import type { Player, SlotKey } from '@/types'
 export default function Players() {
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
   const me = useAuth((s) => s.session?.user.id)
-  const { players, loading, error, load, setActive } = usePlayers()
+  const { players, loading, error, load } = usePlayers()
   const { profiles, wallets, slots, load: loadRoster, buy } = useRoster()
   const bids = useBids((s) => s.bids)
   const market = useMarket()
@@ -55,7 +51,6 @@ export default function Players() {
   const mstats = useMarketStats((s) => s.byPlayer)
   const loadStats = useMarketStats((s) => s.load)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [editing, setEditing] = useState<Player | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -181,22 +176,6 @@ export default function Players() {
                               Dar lance
                             </button>
                           ))}
-                        {isAdmin && (
-                          <>
-                            <button
-                              className="link text-xs"
-                              onClick={() => {
-                                setEditing(p)
-                                window.scrollTo({ top: 0, behavior: 'smooth' })
-                              }}
-                            >
-                              Editar
-                            </button>
-                            <button className="link text-xs" onClick={() => void toggle(p)}>
-                              {p.active ? 'Desativar' : 'Ativar'}
-                            </button>
-                          </>
-                        )}
                       </div>
   )
 
@@ -204,10 +183,6 @@ export default function Players() {
     setOpenId(null)
     setBidding(p)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  async function toggle(p: Player) {
-    setActionError(await setActive(p.id, !p.active))
   }
 
   return (
@@ -233,32 +208,6 @@ export default function Players() {
             <Lock size={16} className="shrink-0 text-down" aria-hidden />
             {marketText(market)}. Compras, vendas e aceite de lances ficam travados enquanto os jogos do dia acontecem.
           </div>
-        )}
-
-        {isAdmin && (
-          <details className="card mt-6 p-4" open={editing ? true : undefined}>
-            <summary className="font-semibold">Ferramentas do admin</summary>
-            <div className="mt-4 space-y-5">
-              <div>
-                <h2 className="mb-3 text-sm font-semibold text-muted">
-                  {editing ? `Editando ${editing.name}` : 'Novo jogador'}
-                </h2>
-                <PlayerForm editing={editing} onDone={() => setEditing(null)} />
-              </div>
-              <details className="border-t border-line pt-4">
-                <summary className="font-semibold">Importar em lote</summary>
-                <ImportPanel />
-              </details>
-              <details className="border-t border-line pt-4">
-                <summary className="font-semibold">Transferências e trades por CSV</summary>
-                <TransferImport />
-              </details>
-              <details className="border-t border-line pt-4">
-                <summary className="font-semibold">Fotos dos jogadores</summary>
-                <PhotoIdsPanel />
-              </details>
-            </div>
-          </details>
         )}
 
         {bidding && <BidForm key={bidding.id} player={bidding} onDone={() => setBidding(null)} />}
@@ -504,7 +453,7 @@ export default function Players() {
             <p className="p-6 text-sm text-muted">
               {players.length === 0
                 ? isAdmin
-                  ? 'Nenhum jogador cadastrado. Use as ferramentas do admin acima ou a importação em lote.'
+                  ? 'Nenhum jogador cadastrado. Cadastre ou importe pela aba Jogadores do Painel do administrador.'
                   : 'Nenhum jogador cadastrado ainda.'
                 : 'Nenhum jogador com esse filtro.'}
             </p>

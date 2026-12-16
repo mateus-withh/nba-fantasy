@@ -17,8 +17,8 @@ type Key = (typeof COLS)[number][0]
 
 const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
 
-export default function ScoringSettings() {
-  const isAdmin = useAuth((s) => s.profile?.role === 'admin')
+export default function ScoringSettings({ edit = false }: { edit?: boolean }) {
+  const isAdmin = useAuth((s) => s.profile?.role === 'admin') && edit
   const { weights, load, save } = useScoring()
   const [draft, setDraft] = useState<Record<string, Record<Key, string>>>({})
   const [msg, setMsg] = useState<string | null>(null)
@@ -49,7 +49,7 @@ export default function ScoringSettings() {
   }
 
   return (
-    <details className="card mt-6 p-4">
+    <details className={`card p-4 ${edit ? '' : 'mt-6'}`} open={edit || undefined}>
       <summary className="font-semibold">Pontuação por posição</summary>
       <form onSubmit={submit} className="mt-3 space-y-3 text-sm">
         <p className="text-muted">
