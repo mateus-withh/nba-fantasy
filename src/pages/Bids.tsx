@@ -1,4 +1,5 @@
 import PlayerLink from '@/components/PlayerLink'
+import PlayerPhoto from '@/components/PlayerPhoto'
 import { useEffect, useState } from 'react'
 import Shell from '@/components/Shell'
 import { useAuth } from '@/store/auth'
@@ -12,8 +13,14 @@ import type { BidStatus } from '@/types'
 import { hoops } from '@/lib/money'
 
 const fmt = hoops
-const act = 'link'
-const row = 'flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-3 text-sm'
+const row = 'flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-sm'
+const CHIP: Record<BidStatus, string> = {
+  open: 'bg-fg/15',
+  accepted: 'bg-up/20 text-up',
+  rejected: 'bg-down/20 text-down',
+  cancelled: 'bg-fg/15 text-muted',
+  expired: 'bg-fg/15 text-muted',
+}
 
 const STATUS: Record<BidStatus, string> = {
   open: 'Aberto',
@@ -46,8 +53,9 @@ export default function Bids() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="font-display text-5xl">Lances</h1>
+      <main className="mx-auto max-w-4xl px-5 py-8">
+        <h1 className="font-display text-4xl">Lances</h1>
+        <p className="mt-1 text-sm text-muted">Propostas por jogadores que já têm dono. O valor fica reservado até o lance ser respondido.</p>
 
         {actionError && (
           <p role="alert" className="mt-4 font-medium">
@@ -56,23 +64,24 @@ export default function Bids() {
         )}
 
         <section className="mt-8">
-          <h2 className="font-display text-3xl">Recebidos</h2>
-          <ul className="mt-3 border-t border-line">
+          <h2 className="font-display text-2xl">Recebidos</h2>
+          <ul className="card mt-3 divide-y divide-line">
             {received.map((b) => {
               const p = playerOf(b.player_id)
               const diff = b.amount - (p?.price ?? 0)
               return (
                 <li key={b.id} className={row}>
-                  <span className="flex-1">
+                  {p && <PlayerPhoto key={p.id} name={p.name} nbaId={p.nba_id} size={44} />}
+                  <span className="min-w-0 flex-1">
                     <strong>{nameOf(b.bidder_id)}</strong> oferece <strong>{fmt(b.amount)}</strong> por{' '}
                     {p ? <PlayerLink id={p.id} name={p.name} /> : 'jogador'}
-                    <span className="block opacity-70">
+                    <span className="block text-xs text-muted">
                       Preço atual {fmt(p?.price ?? 0)}, {diff >= 0 ? '+' : ''}
                       {fmt(diff)} sobre o preço
                     </span>
                   </span>
                   <button
-                    className={`${act} disabled:no-underline disabled:opacity-40`}
+                    className="btn btn-sm disabled:opacity-40"
                     disabled={!marketOpen}
                     onClick={async () => {
                       const cash = wallets.find((w) => w.user_id === me)?.cash ?? 0
@@ -82,50 +91,58 @@ export default function Bids() {
                   >
                     Aceitar
                   </button>
-                  <button className={act} onClick={() => void respond(b.id, false).then(setActionError)}>
+                  <button className="btn-ghost btn-sm" onClick={() => void respond(b.id, false).then(setActionError)}>
                     Recusar
                   </button>
                 </li>
               )
             })}
           </ul>
-          {received.length === 0 && <p className="mt-3 text-sm">Nenhum lance esperando resposta.</p>}
+          {received.length === 0 && <p className="card mt-3 p-5 text-sm text-muted">Nenhum lance esperando resposta.</p>}
         </section>
 
-        <section className="mt-10">
-          <h2 className="font-display text-3xl">Enviados</h2>
-          <ul className="mt-3 border-t border-line">
+        <section className="mt-8">
+          <h2 className="font-display text-2xl">Enviados</h2>
+          <ul className="card mt-3 divide-y divide-line">
             {sent.map((b) => (
               <li key={b.id} className={row}>
-                <span className="flex-1">
-                  Você ofereceu <strong>{fmt(b.amount)}</strong> por <PlayerLink id={b.player_id} name={playerOf(b.player_id)?.name ?? 'jogador'} />{' '}
-                  (dono: {nameOf(b.owner_id)})
+                {playerOf(b.player_id) && (
+                  <PlayerPhoto key={b.player_id} name={playerOf(b.player_id)!.name} nbaId={playerOf(b.player_id)!.nba_id} size={44} />
+                )}
+                <span className="min-w-0 flex-1">
+                  Você ofereceu <strong>{fmt(b.amount)}</strong> por <PlayerLink id={b.player_id} name={playerOf(b.player_id)?.name ?? 'jogador'} />
+                  <span className="block text-xs text-muted">
+                    Dono: {nameOf(b.owner_id)}
+                    {b.fee ? ` · reservado ${fmt(b.amount + b.fee)} com a taxa` : ''}
+                  </span>
                 </span>
-                <button className={act} onClick={() => void cancel(b.id).then(setActionError)}>
+                <span className={`rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider ${CHIP.open}`}>Aguardando</span>
+                <button className="btn-ghost btn-sm" onClick={() => void cancel(b.id).then(setActionError)}>
                   Cancelar
                 </button>
               </li>
             ))}
           </ul>
-          {sent.length === 0 && <p className="mt-3 text-sm">Nenhum lance aberto da sua parte.</p>}
+          {sent.length === 0 && <p className="card mt-3 p-5 text-sm text-muted">Nenhum lance aberto da sua parte.</p>}
         </section>
 
-        <section className="mt-10">
-          <h2 className="font-display text-3xl">Histórico</h2>
-          <ul className="mt-3 border-t border-line">
+        <section className="mt-8">
+          <h2 className="font-display text-2xl">Histórico</h2>
+          <ul className="card mt-3 divide-y divide-line">
             {history.map((b) => (
               <li key={b.id} className={row}>
-                <span className="flex-1">
+                <span className="min-w-0 flex-1">
                   {nameOf(b.bidder_id)} → {nameOf(b.owner_id)}: <PlayerLink id={b.player_id} name={playerOf(b.player_id)?.name ?? 'jogador'} /> por{' '}
                   {fmt(b.amount)}
+                  <span className="block text-xs text-muted">{new Date(b.created_at).toLocaleDateString('pt-BR')}</span>
                 </span>
-                <span className="opacity-70">
-                  {STATUS[b.status]}, {new Date(b.created_at).toLocaleDateString('pt-BR')}
+                <span className={`rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider ${CHIP[b.status]}`}>
+                  {STATUS[b.status]}
                 </span>
               </li>
             ))}
           </ul>
-          {history.length === 0 && <p className="mt-3 text-sm">Ainda não há lances resolvidos.</p>}
+          {history.length === 0 && <p className="card mt-3 p-5 text-sm text-muted">Ainda não há lances resolvidos.</p>}
         </section>
       </main>
       {dialog}

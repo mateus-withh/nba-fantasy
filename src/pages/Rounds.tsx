@@ -10,6 +10,7 @@ import MarketControl from '@/components/MarketControl'
 import EconomyControl from '@/components/EconomyControl'
 import { addDays } from '@/lib/schedule'
 import { useAuth } from '@/store/auth'
+import { useRoster } from '@/store/roster'
 import { roundStatus, useRounds } from '@/store/rounds'
 
 export const fmtDateTime = (iso: string) =>
@@ -20,14 +21,17 @@ const field = 'input mt-1'
 
 export default function Rounds() {
   const isAdmin = useAuth((s) => s.profile?.role === 'admin')
-  const { rounds, load, createRound } = useRounds()
+  const { rounds, load, createRound, allScores, loadAllScores } = useRounds()
+  const { profiles, load: loadRoster } = useRoster()
   const [num, setNum] = useState('')
   const [startsOn, setStartsOn] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     void load()
-  }, [load])
+    void loadAllScores()
+    void loadRoster()
+  }, [load, loadAllScores, loadRoster])
 
   const nextNumber = (rounds[0]?.number ?? 0) + 1
   const current = [...rounds].reverse().find((r) => r.status !== 'closed')
@@ -47,10 +51,10 @@ export default function Rounds() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="font-display text-5xl">Rodadas</h1>
+      <main className="mx-auto max-w-4xl px-5 py-8">
+        <h1 className="font-display text-4xl">Rodadas</h1>
 
-        <p className="mt-2 font-medium">
+        <p className="mt-2 text-sm text-muted">
           {!current
             ? 'Nenhuma rodada em aberto.'
             : `Rodada ${current.number} em andamento. O mercado fecha no 1º jogo do dia e reabre 3h depois do início do último. Cada jogo vale para quem era dono na hora dele.`}
@@ -94,18 +98,45 @@ export default function Rounds() {
         {isAdmin && <ScheduleImport />}
         {isAdmin && <BackupPanel />}
 
-        <ul className="mt-8 border-t border-line">
-          {rounds.map((r) => (
-            <li key={r.id} className="border-b border-line">
-              <Link to={`/rodadas/${r.id}`} className="flex flex-wrap items-center gap-x-4 py-3 text-sm hover:underline">
-                <span className="w-24 font-semibold">Rodada {r.number}</span>
-                <span className="flex-1">
-                  Semana de {fmtDate(r.starts_on)} a {fmtDate(addDays(r.starts_on, 6))}
-                </span>
-                <span className="opacity-70">{roundStatus(r)}</span>
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-8 space-y-3">
+          {rounds.map((r) => {
+            const pts = profiles.map((p) => ({
+              name: p.display_name,
+              total: allScores.filter((x) => x.round_id === r.id && x.user_id === p.id).reduce((sum, x) => sum + x.fantasy, 0),
+            }))
+            const best = Math.max(0, ...pts.map((x) => x.total))
+            const hasScores = r.status === 'closed' && pts.length === 2
+            return (
+              <li key={r.id}>
+                <Link to={`/rodadas/${r.id}`} className="card flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 hover:bg-raised/40">
+                  <span className="font-display num text-4xl leading-none">{r.number}</span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block">Rodada {r.number}</strong>
+                    <span className="text-xs text-muted">
+                      Semana de {fmtDate(r.starts_on)} a {fmtDate(addDays(r.starts_on, 6))}
+                    </span>
+                  </span>
+                  {hasScores && (
+                    <span className="num text-right text-sm">
+                      {pts.map((x, i) => (
+                        <span key={x.name}>
+                          {i > 0 && <span className="mx-1.5 text-muted">x</span>}
+                          <span className={x.total === best && best > 0 ? 'text-lg font-bold' : 'text-muted'}>
+                            {x.total.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider ${r.status === 'closed' ? 'bg-up/20 text-up' : 'bg-fg/15'}`}
+                  >
+                    {roundStatus(r)}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
         {rounds.length === 0 && <p className="mt-3 text-sm">Nenhuma rodada criada ainda.</p>}
       </main>

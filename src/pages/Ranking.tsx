@@ -50,7 +50,7 @@ export default function Ranking() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-4xl px-5 py-8">
+      <main className="mx-auto max-w-5xl px-5 py-8">
         <h1 className="font-display text-4xl">Ranking</h1>
         <p className="mt-1 text-sm text-muted">
           Pontos fantasy acumulados em {closed.length} {closed.length === 1 ? 'rodada fechada' : 'rodadas fechadas'}.
@@ -72,25 +72,27 @@ export default function Ranking() {
                       {b.p.display_name}
                       {b.p.id === me && <span className="ml-2 text-sm font-normal text-muted">você</span>}
                     </h2>
-                    <span className="num grid h-9 w-9 place-items-center rounded-sm bg-raised text-sm font-bold">
-                      {i + 1}º
+                    <span
+                      className={`num grid h-9 min-w-9 place-items-center rounded-full px-2 text-sm font-bold ${i === 0 && gap > 0 ? 'bg-fg text-bg' : 'bg-raised'}`}
+                    >
+                      {i === 0 && gap > 0 ? 'Líder' : `${i + 1}º`}
                     </span>
                   </div>
-                  <p className="num mt-3 text-3xl font-bold">{pts(b.total)}</p>
+                  <p className="font-display num mt-3 text-5xl">{pts(b.total)}</p>
                   <p className="text-sm text-muted">pontos acumulados</p>
-                  <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                    <div>
-                      <dt className="text-xs text-muted">Média por rodada</dt>
-                      <dd className="num font-bold">{pts(b.avg)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted">Rodadas vencidas</dt>
-                      <dd className="num font-bold">{b.wins}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted">Patrimônio</dt>
-                      <dd className="num font-bold">{hoops(b.wealth)}</dd>
-                    </div>
+                  <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
+                    {(
+                      [
+                        ['Média/rodada', pts(b.avg)],
+                        ['Vitórias', String(b.wins)],
+                        ['Patrimônio', hoops(b.wealth)],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <div key={label} className="rounded-lg bg-fg/10 px-3 py-2">
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</dt>
+                        <dd className="num font-bold">{value}</dd>
+                      </div>
+                    ))}
                   </dl>
                 </section>
               ))}

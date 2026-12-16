@@ -4,7 +4,10 @@ import RosterDeck from '@/components/RosterDeck'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { sellConfirm } from '@/lib/confirmTexts'
 import Delta from '@/components/Delta'
-import { SLOTS, SLOT_LABEL } from '@/lib/slots'
+import TeamLogo from '@/components/TeamLogo'
+import { splitName } from '@/lib/names'
+import { teamColor } from '@/lib/teamColors'
+import { SLOTS, SLOT_LABEL, positionsOf } from '@/lib/slots'
 import { hoops } from '@/lib/money'
 import { useRoster } from '@/store/roster'
 import { usePlayers } from '@/store/players'
@@ -129,6 +132,103 @@ export default function RosterView({ userId, editable, onError }: Props) {
         ))}
       </dl>
 
+      {/* Painel da vaga selecionada */}
+      <section
+        className="card relative mt-5 overflow-hidden p-5 sm:p-6"
+        style={{ '--tc': teamColor(player?.nba_team) } as React.CSSProperties}
+        aria-live="polite"
+      >
+        <span aria-hidden className="absolute inset-0 opacity-50" style={{ background: 'linear-gradient(95deg, var(--tc), transparent 60%)' }} />
+        <div className="relative">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+              {SLOT_LABEL[slot]} · vaga {slot === 'SIXTH' ? '6º' : slot} · {active + 1} de {SLOTS.length}
+            </p>
+            <span className="flex gap-2">
+              <button className="btn-ghost btn-sm" aria-label="Jogador anterior" onClick={() => go(-1)}>
+                ‹
+              </button>
+              <button className="btn-ghost btn-sm" aria-label="Próximo jogador" onClick={() => go(1)}>
+                ›
+              </button>
+            </span>
+          </div>
+
+          {player ? (
+            (() => {
+              const [first, last] = splitName(player.name)
+              const ins = insights.get(slot)
+              const next = ins?.next
+              const opp = next ? (next.home === player.nba_team ? next.away : next.home) : null
+              const tiles: [string, string][] = [
+                ['Preço', player.price.toLocaleString('pt-BR')],
+                ['Fantasy/jogo', ins?.avg == null ? '–' : ins.avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })],
+                ['Na rodada', ins ? `+${ins.roundPoints.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : '–'],
+              ]
+              return (
+                <>
+                  <h2 className="font-display mt-2 text-4xl sm:text-5xl">
+                    {first && <span className="block text-base font-medium text-muted sm:text-lg">{first}</span>}
+                    {last}
+                  </h2>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                    <TeamLogo abbr={player.nba_team} size={26} />
+                    <span className="flex overflow-hidden rounded-sm border border-fg/30 text-[11px] font-bold">
+                      {positionsOf(player).map((ps) => (
+                        <i key={ps} className={`px-2 py-0.5 not-italic ${ps === slot || slot === 'SIXTH' ? 'bg-fg text-bg' : 'bg-black/40'}`}>
+                          {ps}
+                        </i>
+                      ))}
+                    </span>
+                    {ins && ins.schedule.length > 0 && (
+                      <span>
+                        {ins.schedule.length} {ins.schedule.length === 1 ? 'jogo' : 'jogos'} na rodada
+                      </span>
+                    )}
+                    {next && opp && (
+                      <span className="inline-flex items-center gap-1.5">
+                        próximo: {next.home === player.nba_team ? 'vs' : '@'} {opp}
+                        {next.tipoff ? ` · ${next.tipoff.slice(0, 5)}` : ''}
+                      </span>
+                    )}
+                    <span className="text-xs">
+                      <Delta value={deltas.get(player.id)} />
+                    </span>
+                  </p>
+                  <dl className="mt-5 grid max-w-xl grid-cols-3 gap-3">
+                    {tiles.map(([label, value]) => (
+                      <div key={label} className="rounded-xl border border-line bg-fg/10 px-4 py-3">
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</dt>
+                        <dd className="num text-xl font-extrabold sm:text-2xl">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <Link to={`/jogadores/${player.id}`} className="btn btn-sm">
+                      Ver página
+                    </Link>
+                    {editable && (
+                      <button className="btn-ghost btn-sm" disabled={!marketOpen} onClick={() => void doSell(slot)}>
+                        Vender por {hoops(player.price)}
+                      </button>
+                    )}
+                  </div>
+                </>
+              )
+            })()
+          ) : (
+            <div className="mt-3">
+              <p className="text-sm text-muted">Nenhum jogador nessa vaga.</p>
+              {editable && (
+                <Link to="/jogadores" className="btn btn-sm mt-3 inline-block">
+                  Ir ao mercado
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
       <div className="mt-6">
         <RosterDeck
           byslot={byslot}
@@ -146,53 +246,6 @@ export default function RosterView({ userId, editable, onError }: Props) {
           </p>
         )}
       </div>
-
-      <div className="mt-1 flex items-center justify-center gap-4">
-        <button className="btn-ghost btn-sm" aria-label="Jogador anterior" onClick={() => go(-1)}>
-          ‹
-        </button>
-        <div className="min-w-52 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-            {SLOT_LABEL[slot]}, {active + 1} de {SLOTS.length}
-          </p>
-          {player ? (
-            <p className="num mt-1 font-semibold">
-              {hoops(player.price)}
-              <span className="ml-3 text-xs">
-                <Delta value={deltas.get(player.id)} />
-              </span>
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-muted">Nenhum jogador nessa vaga</p>
-          )}
-        </div>
-        <button className="btn-ghost btn-sm" aria-label="Próximo jogador" onClick={() => go(1)}>
-          ›
-        </button>
-      </div>
-
-      {editable && (
-        <div className="mt-4 text-center">
-          {player ? (
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button className="btn btn-sm" disabled={!marketOpen} onClick={() => void doSell(slot)}>
-                Vender por {hoops(player.price)}
-              </button>
-            </div>
-          ) : (
-            <Link to="/jogadores" className="btn btn-sm">
-              Ir ao mercado
-            </Link>
-          )}
-        </div>
-      )}
-      {player && (
-        <p className="mt-4 text-center text-sm">
-          <Link to={`/jogadores/${player.id}`} className="link">
-            Ver estatísticas por rodada
-          </Link>
-        </p>
-      )}
 
       {dialog}
       <RosterInsights insights={insights} deltas={deltas} round={round} hasCalendar={games.length > 0} />
