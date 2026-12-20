@@ -1202,3 +1202,19 @@
   display: grid;
   gap: 4px;
 }
+
+.inj-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #f4c64a;
+  background: rgb(244 198 74 / 0.12);
+  font-size: 13px;
+}
+.inj-line.is-out {
+  border-color: #e5484d;
+  background: rgb(229 72 77 / 0.15);
+}

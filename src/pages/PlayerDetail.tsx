@@ -31,6 +31,8 @@ import { useRounds } from '@/store/rounds'
 import { useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 import { useScoring } from '@/store/scoring'
+import { useInjuries } from '@/store/injuries'
+import InjuryBadge from '@/components/InjuryBadge'
 import type { Round, RoundStat, SlotKey } from '@/types'
 
 const dec = (n: number, d: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -242,6 +244,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export default function PlayerDetail() {
   const { id = '' } = useParams()
+  const injury = useInjuries((st) => st.byPlayer.get(id))
   const me = useAuth((s) => s.session?.user.id)
   const { players, load: loadPlayers } = usePlayers()
   const { slots, wallets, profiles, load: loadRoster, buy, sell } = useRoster()
@@ -465,6 +468,12 @@ export default function PlayerDetail() {
                       <TeamLogo key={player.nba_team} abbr={player.nba_team} size={28} />
                       {teamName}
                     </div>
+                    {injury && (
+                      <p className={`inj-line is-${injury.status} mt-3`}>
+                        <InjuryBadge injury={injury} />
+                        <span>{[injury.detail, injury.return_date ? `retorno: ${injury.return_date}` : null].filter(Boolean).join(' · ') || (injury.status === 'out' ? 'Fora dos próximos jogos' : 'Status incerto')}</span>
+                      </p>
+                    )}
                   </div>
 
                   <dl className="grid grid-cols-3 gap-3">
