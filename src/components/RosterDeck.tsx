@@ -1,3 +1,5 @@
+import InjuryBadge from '@/components/InjuryBadge'
+import { useInjuries } from '@/store/injuries'
 import { useState } from 'react'
 import { SLOTS, SLOT_LABEL, canPlay, positionsOf } from '@/lib/slots'
 import { headshotSources } from '@/lib/photos'
@@ -41,6 +43,7 @@ export function canSwap(byslot: Map<SlotKey, Player | undefined>, from: SlotKey,
 export default function RosterDeck({ byslot, avgs, active, onChange, draggable, onMove }: Props) {
   const [dragging, setDragging] = useState<SlotKey | null>(null)
   const [over, setOver] = useState<SlotKey | null>(null)
+  const injuries = useInjuries((s) => s.byPlayer)
 
   return (
     <div className="deck-grid" role="list">
@@ -102,6 +105,7 @@ export default function RosterDeck({ byslot, avgs, active, onChange, draggable, 
                   <Photo player={player} />
                 </span>
                 <span className="deck-slot">{slot === 'SIXTH' ? '6º' : slot}</span>
+                <InjuryBadge injury={injuries.get(player.id)} className="deck-inj" />
                 <span className="deck-avg">
                   <b>{avg == null ? '–' : Math.round(avg)}</b>
                   <i>MÉDIA</i>

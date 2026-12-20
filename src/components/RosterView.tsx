@@ -1,3 +1,5 @@
+import InjuryBadge from '@/components/InjuryBadge'
+import { useInjuries } from '@/store/injuries'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RosterDeck from '@/components/RosterDeck'
@@ -75,6 +77,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
     if (roundId) void loadOwners(roundId)
   }, [roundId, loadOwners])
 
+  const injuries = useInjuries((s) => s.byPlayer)
   const insights = new Map<SlotKey, PlayerInsight>()
   for (const [slotKey, pid] of mine) {
     const p = byId.get(pid)
@@ -122,8 +125,31 @@ export default function RosterView({ userId, editable, onError }: Props) {
     ['Patrimônio', cash + reserved + worth],
   ]
 
+  const hurt = SLOTS.flatMap((k) => {
+    const p = byslot.get(k)
+    const inj = p ? injuries.get(p.id) : undefined
+    return p && inj ? [{ slot: k, player: p, inj }] : []
+  }).sort((a, b) => (a.inj.status === b.inj.status ? 0 : a.inj.status === 'out' ? -1 : 1))
+
   return (
     <section>
+      {hurt.length > 0 && (
+        <div role="status" className={`inj-alert mb-4 ${hurt.some((h) => h.inj.status === 'out') ? 'is-out' : 'is-doubtful'}`}>
+          <strong>
+            {hurt.some((h) => h.inj.status === 'out')
+              ? `${hurt.filter((h) => h.inj.status === 'out').length === 1 ? 'Jogador fora' : 'Jogadores fora'} no seu elenco`
+              : 'Jogador em dúvida no seu elenco'}
+          </strong>
+          <ul>
+            {hurt.map(({ slot: k, player: hp, inj }) => (
+              <li key={hp.id}>
+                <InjuryBadge injury={inj} /> <b>{hp.name}</b> ({k === 'SIXTH' ? '6º homem' : SLOT_LABEL[k]}){inj.detail ? `: ${inj.detail}` : ''}
+                {inj.return_date ? ` · retorno: ${inj.return_date}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <dl className="card grid grid-cols-2 gap-x-6 gap-y-4 p-5 sm:grid-cols-4">
         {figures.map(([label, value]) => (
           <div key={label}>
@@ -179,6 +205,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
                   </h2>
                   <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                     <TeamLogo abbr={player.nba_team} size={26} />
+                    <InjuryBadge injury={injuries.get(player.id)} />
                     <span className="flex overflow-hidden rounded-sm border border-fg/30 text-[11px] font-bold">
                       {positionsOf(player).map((ps) => (
                         <i key={ps} className={`px-2 py-0.5 not-italic ${ps === slot || slot === 'SIXTH' ? 'bg-fg text-bg' : 'bg-black/40'}`}>

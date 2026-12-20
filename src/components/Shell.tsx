@@ -11,6 +11,7 @@ import { useRounds } from '@/store/rounds'
 import { currentRound } from '@/lib/schedule'
 import { usePrices } from '@/store/prices'
 import { useTeams } from '@/store/teams'
+import { useInjuries } from '@/store/injuries'
 import { useGames, useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 
@@ -53,6 +54,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           usePrices.getState().load(),
           useTeams.getState().load(),
           useGames.getState().load(),
+          useInjuries.getState().load(),
         ]),
       )
   }, [loadBids, loadRounds])

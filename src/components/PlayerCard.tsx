@@ -1,3 +1,5 @@
+import InjuryBadge from '@/components/InjuryBadge'
+import { useInjuries } from '@/store/injuries'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Delta from '@/components/Delta'
@@ -41,6 +43,7 @@ interface Props {
 
 export default function PlayerCard({ player, stat, next, delta, owner, mine, gamesInRound, open, onToggle, actions, note }: Props) {
   const [first, last] = splitName(player.name)
+  const injury = useInjuries((s) => s.byPlayer.get(player.id))
   const style = { '--tc': teamColor(player.nba_team) } as CSSProperties
   return (
     <article role="listitem" className={`pcard ${open ? 'is-open' : ''} ${player.active ? '' : 'is-off'}`} style={style}>
@@ -56,6 +59,7 @@ export default function PlayerCard({ player, stat, next, delta, owner, mine, gam
           <Photo player={player} />
         </span>
         <span className="deck-slot pcard-pos">{posLabel(player)}</span>
+        <InjuryBadge injury={injury} className="deck-inj" />
         <span className="deck-avg">
           <b>{stat?.avg == null ? '–' : dec(stat.avg)}</b>
           <i>FANTASY/JOGO</i>

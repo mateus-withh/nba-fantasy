@@ -8,6 +8,8 @@ import TeamLogo from '@/components/TeamLogo'
 import { hoops } from '@/lib/money'
 import { usePlayers } from '@/store/players'
 import { useTeams } from '@/store/teams'
+import { useInjuries } from '@/store/injuries'
+import { supabase } from '@/lib/supabase'
 import type { Player } from '@/types'
 
 /** Cadastro, edição, ativação, importações, fotos e transferências de jogadores. */
@@ -18,11 +20,34 @@ export default function PlayersAdmin() {
   const [q, setQ] = useState('')
   const [moving, setMoving] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
+  const injuries = useInjuries((s) => s.byPlayer)
+  const loadInjuries = useInjuries((s) => s.load)
+  const [syncMsg, setSyncMsg] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
 
   useEffect(() => {
     void load()
     void loadTeams()
-  }, [load, loadTeams])
+    void loadInjuries()
+  }, [load, loadTeams, loadInjuries])
+
+  async function syncInjuries() {
+    setSyncing(true)
+    setSyncMsg(null)
+    const { data, error: err } = await supabase.functions.invoke('sync-injuries', { body: {} })
+    setSyncing(false)
+    if (err || !data?.ok) return setSyncMsg('Não foi possível buscar as lesões agora. Confira se a função sync-injuries foi publicada.')
+    await loadInjuries()
+    const un: string[] = data.unmatched ?? []
+    setSyncMsg(`${data.saved} lesões salvas.${un.length ? ` Sem correspondência no app (${un.length}): ${un.slice(0, 12).join(', ')}${un.length > 12 ? '…' : ''}` : ''}`)
+  }
+
+  async function markInjury(id: string, status: string) {
+    const { error: err } = await supabase.rpc('set_injury', { p_player: id, p_status: status || null, p_detail: null })
+    if (err) return setError('Não foi possível marcar a lesão.')
+    setError(null)
+    await loadInjuries()
+  }
 
   const term = q.trim().toLowerCase()
   const found = term ? players.filter((p) => p.name.toLowerCase().includes(term)).slice(0, 8) : []
@@ -78,6 +103,16 @@ export default function PlayersAdmin() {
                 <button className="link text-xs" onClick={() => setMoving(p.id)}>
                   Transferir de time
                 </button>
+                <select
+                  className="input w-auto py-1 text-xs"
+                  aria-label={`Lesão de ${p.name}`}
+                  value={injuries.get(p.id)?.status ?? ''}
+                  onChange={(e) => void markInjury(p.id, e.target.value)}
+                >
+                  <option value="">Sem lesão</option>
+                  <option value="out">Fora (OUT)</option>
+                  <option value="doubtful">Dúvida</option>
+                </select>
               </li>
             ))}
           </ul>
@@ -88,6 +123,21 @@ export default function PlayersAdmin() {
             <p className="mb-2 text-sm font-semibold">Transferência de {mover.name}</p>
             <TransferPanel key={mover.id} player={mover} adminTools />
           </div>
+        )}
+      </div>
+
+      <div className="border-t border-line pt-4">
+        <h3 className="font-semibold">Lesões</h3>
+        <p className="mt-1 text-sm text-muted">
+          Vêm da ESPN automaticamente. Use o botão para atualizar agora, ou marque na busca acima para corrigir na mão.
+        </p>
+        <button className="btn mt-3" disabled={syncing} onClick={() => void syncInjuries()}>
+          {syncing ? 'Buscando…' : 'Atualizar lesões agora'}
+        </button>
+        {syncMsg && (
+          <p role="status" className="mt-2 text-sm">
+            {syncMsg}
+          </p>
         )}
       </div>
 
