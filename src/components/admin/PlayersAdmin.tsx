@@ -36,7 +36,21 @@ export default function PlayersAdmin() {
     setSyncMsg(null)
     const { data, error: err } = await supabase.functions.invoke('sync-injuries', { body: {} })
     setSyncing(false)
-    if (err || !data?.ok) return setSyncMsg('Não foi possível buscar as lesões agora. Confira se a função sync-injuries foi publicada.')
+    if (err || !data?.ok) {
+      let why = ''
+      const ctx = (err as { context?: Response } | null)?.context
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const body = await ctx.json()
+          why = body?.error ?? body?.message ?? ''
+        } catch {
+          why = ''
+        }
+        if (!why) why = `código ${ctx.status}${ctx.status === 404 ? ' (função não encontrada: publique a sync-injuries)' : ''}`
+      } else if (err) why = err.message
+      else if (data?.error) why = String(data.error)
+      return setSyncMsg(`Não foi possível buscar as lesões. Motivo: ${why || 'desconhecido'}`)
+    }
     await loadInjuries()
     const un: string[] = data.unmatched ?? []
     setSyncMsg(`${data.saved} lesões salvas.${un.length ? ` Sem correspondência no app (${un.length}): ${un.slice(0, 12).join(', ')}${un.length > 12 ? '…' : ''}` : ''}`)
