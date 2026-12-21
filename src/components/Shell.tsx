@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { BarChart3, CalendarDays, Handshake, History, Home, LogOut, Menu, Search, ShieldCheck, UserRound, Users, X } from 'lucide-react'
+import { BarChart3, CalendarDays, Handshake, History, Home, LogOut, Menu, Moon, Search, ShieldCheck, Sun, UserRound, Users, X } from 'lucide-react'
 import { useAuth } from '@/store/auth'
 import { supabase } from '@/lib/supabase'
 import { hoops } from '@/lib/money'
@@ -15,6 +15,7 @@ import { useInjuries } from '@/store/injuries'
 import { useGames, useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 import DayRecap from '@/components/DayRecap'
+import { useTheme } from '@/store/theme'
 
 const tab =
   'flex w-full flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted aria-[current=page]:text-fg'
@@ -22,8 +23,8 @@ const tab =
 export function LogoMark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={Math.round(size * 1.18)} viewBox="0 0 22 26" aria-hidden="true">
-      <path d="M2 2h18v12c0 5-4 8.5-9 10-5-1.5-9-5-9-10z" fill="none" stroke="#fff" strokeWidth="1.6" />
-      <circle cx="11" cy="11" r="3.2" fill="#fff" />
+      <circle cx="11" cy="13" r="10.5" fill="#ff7a1a" />
+      <path d="M11 2.5v21M0.5 13h21M4 7c5 4.5 5 11.500 0 16M18 7c-5 4.5-5 11.500 0 16" fill="none" stroke="#0f172a" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   )
 }
@@ -37,6 +38,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const loadRounds = useRounds((s) => s.load)
   const rounds = useRounds((s) => s.rounds)
   const [more, setMore] = useState(false)
+  const { theme, toggle: toggleTheme } = useTheme()
+  const dark = theme === 'dark'
   const { pathname } = useLocation()
 
   useEffect(() => setMore(false), [pathname])
@@ -81,11 +84,11 @@ export default function Shell({ children }: { children: ReactNode }) {
       {/* Menu lateral (computador) */}
       <aside
         aria-label="Menu lateral"
-        className="side fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-black/25 px-4 py-5 backdrop-blur md:flex"
+        className="side fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-side px-4 py-5 backdrop-blur md:flex"
       >
         <div className="flex items-center gap-3 px-2">
           <LogoMark />
-          <span className="font-display text-lg font-extrabold uppercase leading-none tracking-tight">
+          <span className="font-display text-lg font-bold leading-none">
             Fantasy
             <br />
             NBA
@@ -141,6 +144,15 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">admin</span>
               )}
             </span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={dark ? 'Mudar para o modo claro' : 'Mudar para o modo noturno'}
+              className="btn-ghost btn-sm !normal-case !tracking-normal"
+            >
+              {dark ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
+              <span className="hidden sm:inline">{dark ? 'Modo claro' : 'Modo noturno'}</span>
+            </button>
             <button
               onClick={() => void signOut()}
               className="link hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] md:inline-flex"
@@ -209,6 +221,12 @@ export default function Shell({ children }: { children: ReactNode }) {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <button type="button" onClick={toggleTheme} className="flex w-full items-center gap-2 border-b border-line py-3 text-left font-medium">
+                {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
+                {dark ? 'Modo claro' : 'Modo noturno'}
+              </button>
+            </li>
             <li>
               <button onClick={() => void signOut()} className="block w-full py-3 text-left font-medium text-muted">
                 Sair ({nome})

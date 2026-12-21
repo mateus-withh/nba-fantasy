@@ -69,7 +69,7 @@ function TeamRow({
   return (
     <section
       aria-label={`Jogadores do ${name}`}
-      className="relative overflow-hidden rounded-2xl border border-line"
+      className="dark-scope relative overflow-hidden rounded-2xl border border-line"
       style={{ background: `linear-gradient(100deg, ${teamColor(team)} 0%, rgb(8 14 70 / 0.94) 38%)` }}
     >
       <div className="flex items-center gap-3 px-4 pt-3">
@@ -286,7 +286,7 @@ export default function GameDetail() {
 
         <header className="card mt-3 overflow-hidden p-0">
           <div
-            className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-5"
+            className="dark-scope grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-5"
             style={{ background: `linear-gradient(90deg, ${teamColor(game.home)} 0%, rgb(8 14 70 / 0.92) 32%, rgb(8 14 70 / 0.92) 68%, ${teamColor(game.away)} 100%)` }}
           >
             <span className="flex items-center gap-3">
@@ -299,7 +299,7 @@ export default function GameDetail() {
               <TeamLogo abbr={game.away} size={56} />
             </span>
           </div>
-          <p className="border-t border-white/10 bg-black/25 px-5 py-2 text-center text-sm font-semibold capitalize">
+          <p className="border-t border-line bg-fg/5 px-5 py-2 text-center text-sm font-semibold capitalize">
             {when}
             {at ? <span className="ml-2 text-xs font-normal normal-case text-muted">horário de Brasília</span> : ' · horário a definir'}
           </p>

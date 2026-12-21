@@ -87,7 +87,7 @@ function GameCard({ g, at, done }: { g: Game; at: Date | null; done: boolean }) 
 
   return (
     <li
-      className={`relative overflow-hidden rounded-2xl border border-line ${done ? 'opacity-60' : ''}`}
+      className={`dark-scope relative overflow-hidden rounded-2xl border border-line ${done ? 'opacity-60' : ''}`}
       style={{
         background: `linear-gradient(90deg, ${teamColor(g.home)} 0%, rgb(8 14 70 / 0.92) 30%, rgb(8 14 70 / 0.92) 70%, ${teamColor(g.away)} 100%)`,
       }}

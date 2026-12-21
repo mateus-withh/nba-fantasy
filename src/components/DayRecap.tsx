@@ -88,7 +88,7 @@ function Content({ onClose }: { onClose: (hideDay: boolean) => void }) {
             ].filter(Boolean)
             const t = tags(r, bonusFrom)
             return (
-              <li key={g.game_log_id} className="rounded-xl border border-line bg-black/20 p-3">
+              <li key={g.game_log_id} className="rounded-xl border border-line bg-fg/5 p-3">
                 <div className="flex items-center gap-3">
                   <PlayerPhoto name={p?.name ?? '?'} nbaId={p?.nba_id ?? null} size={40} />
                   <div className="min-w-0 flex-1">
@@ -103,7 +103,7 @@ function Content({ onClose }: { onClose: (hideDay: boolean) => void }) {
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[52px] text-xs text-muted">
                     {extra.length > 0 && <span>{extra.join(' · ')}</span>}
                     {t.map((label) => (
-                      <span key={label} className="rounded-full bg-white/15 px-2 py-0.5 font-semibold text-fg">
+                      <span key={label} className="rounded-full bg-fg/15 px-2 py-0.5 font-semibold text-fg">
                         {label}
                       </span>
                     ))}

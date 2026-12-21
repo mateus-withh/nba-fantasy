@@ -72,7 +72,7 @@ export function ScoreCards({
 }) {
   if (lines.length === 0) {
     return (
-      <p className="rounded-2xl border border-line bg-white/5 p-4 text-sm text-muted">
+      <p className="rounded-2xl border border-line bg-fg/5 p-4 text-sm text-muted">
         Nenhuma partida lançada ainda. Elas aparecem aqui quando você importar os jogos de um dia.
       </p>
     )
@@ -82,7 +82,7 @@ export function ScoreCards({
       {lines.slice(0, 3).map((g) => (
         <li
           key={g.game_log_id}
-          className="relative grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-gradient-to-r from-white/10 to-white/[0.03] px-4 py-2.5"
+          className="relative grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-gradient-to-r from-fg/10 to-white/[0.03] px-4 py-2.5"
         >
           <TeamLogo key={player.nba_team} abbr={player.nba_team} size={40} />
           <div className="text-center">
@@ -155,7 +155,7 @@ export function GameTable({
           </thead>
           <tbody>
             {lines.map((g) => (
-              <tr key={g.game_log_id} className="bg-white/[0.06]">
+              <tr key={g.game_log_id} className="bg-fg/6">
                 <td className="num rounded-l-xl px-3 py-2.5">{day(g.game_date)}</td>
                 <td className="px-3 py-2.5">
                   <span className="flex items-center gap-2">

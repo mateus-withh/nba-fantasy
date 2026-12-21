@@ -25,7 +25,7 @@ function Dialog({ req, onAnswer }: { req: ConfirmRequest; onAnswer: (ok: boolean
     >
       <div role="alertdialog" aria-modal="true" aria-label={req.title} className="card w-full max-w-md p-6 shadow-2xl">
         <h2 className="font-display text-2xl leading-tight">{req.title}</h2>
-        <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-black/20 text-sm">
+        <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-fg/5 text-sm">
           {req.rows.map(([label, value, tone]) => (
             <div key={label} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
               <dt className="text-muted">{label}</dt>

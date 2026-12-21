@@ -46,7 +46,7 @@ export default function PlayerShooting({ logs, bare = false }: { logs: GameExtra
               role="tab"
               aria-selected={range === v}
               onClick={() => setRange(v)}
-              className={`rounded-full border px-3 py-1 font-medium ${range === v ? 'border-accent bg-white/15' : 'border-line text-muted'}`}
+              className={`rounded-full border px-3 py-1 font-medium ${range === v ? 'border-accent bg-fg/15' : 'border-line text-muted'}`}
             >
               {label}
             </button>
@@ -62,7 +62,7 @@ export default function PlayerShooting({ logs, bare = false }: { logs: GameExtra
 
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((t) => (
-          <div key={t.label} className="rounded-2xl border border-line bg-white/[0.05] px-3 py-3 text-center">
+          <div key={t.label} className="rounded-2xl border border-line bg-fg/5 px-3 py-3 text-center">
             <dd className="num text-xl font-extrabold leading-tight">{t.value}</dd>
             <dt className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{t.label}</dt>
             {t.sub && <p className="mt-0.5 text-[11px] text-muted">{t.sub}</p>}

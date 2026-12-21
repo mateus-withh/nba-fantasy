@@ -122,10 +122,10 @@ export default function PlayerDetail() {
     played.reduce((a, x) => a + x.s[k], 0)
 
   const kpis: { label: string; get: (s: RoundStat) => number; color: string }[] = [
-    { label: 'Fantasy/jogo', get: (s) => s.fantasy, color: '#a9bbff' },
-    { label: 'Pontos/jogo', get: (s) => s.points, color: '#ffffff' },
-    { label: 'Rebotes/jogo', get: (s) => s.rebounds, color: '#6ee7b7' },
-    { label: 'Assist./jogo', get: (s) => s.assists, color: '#8fd3ff' },
+    { label: 'Fantasy/jogo', get: (s) => s.fantasy, color: 'var(--color-accent)' },
+    { label: 'Pontos/jogo', get: (s) => s.points, color: 'var(--color-fg)' },
+    { label: 'Rebotes/jogo', get: (s) => s.rebounds, color: 'var(--color-up)' },
+    { label: 'Assist./jogo', get: (s) => s.assists, color: 'var(--color-info)' },
   ]
 
   const w = weights.find((x) => x.position === player.position)
@@ -257,7 +257,7 @@ export default function PlayerDetail() {
                   </span>
                   <span className="inline-flex overflow-hidden rounded-md border border-line text-[11px] font-bold tracking-wider">
                     {positionsOf(player).map((p, i) => (
-                      <i key={p} className={`px-2 py-0.5 not-italic ${i === 0 ? 'bg-white text-accent-ink' : 'bg-black/30 text-fg/80'}`}>
+                      <i key={p} className={`px-2 py-0.5 not-italic ${i === 0 ? 'bg-fg text-bg' : 'bg-fg/10 text-fg/80'}`}>
                         {p}
                       </i>
                     ))}
@@ -308,7 +308,7 @@ export default function PlayerDetail() {
               const Icon = kpiIcons[i]
               return (
                 <section key={k.label} className="card flex items-center gap-3 px-4 py-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10" style={{ color: k.color }}>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-fg/10" style={{ color: k.color }}>
                     <Icon size={17} aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -344,7 +344,7 @@ export default function PlayerDetail() {
                 role="tab"
                 aria-selected={current === key}
                 onClick={() => setTab(key)}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${current === key ? 'border-accent bg-white/15' : 'border-line text-muted hover:text-fg'}`}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${current === key ? 'border-accent bg-fg/15' : 'border-line text-muted hover:text-fg'}`}
               >
                 {label}
               </button>
@@ -437,7 +437,7 @@ export default function PlayerDetail() {
             <h3 className="font-display text-xl">Médias por jogo</h3>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
               {COLS.map(([k, label]) => (
-                <div key={k} className="rounded-xl border border-line bg-white/[0.05] py-2">
+                <div key={k} className="rounded-xl border border-line bg-fg/5 py-2">
                   <dd className="num text-lg font-bold">{games ? dec(tot(k) / games, 1) : '—'}</dd>
                   <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</dt>
                 </div>
@@ -448,7 +448,7 @@ export default function PlayerDetail() {
                 <span>Preço no teto de {hoops(12000)}</span>
                 <b className="num text-fg">{Math.round(pricePct * 100)}%</b>
               </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fg/10">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${pricePct * 100}%` }} />
               </div>
             </div>
@@ -476,7 +476,7 @@ export default function PlayerDetail() {
                     ['Blk', `×${dec(w.blocks, 2)}`],
                     ['Erro', `-${dec(w.turnovers, 2)}`],
                   ].map(([l, v]) => (
-                    <div key={l} className="rounded-lg bg-white/[0.06] py-1.5">
+                    <div key={l} className="rounded-lg bg-fg/6 py-1.5">
                       <dd className="num font-bold">{v}</dd>
                       <dt className="text-[10px] uppercase tracking-wider text-muted">{l}</dt>
                     </div>
