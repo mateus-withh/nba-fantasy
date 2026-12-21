@@ -1218,3 +1218,41 @@
   border-color: #e5484d;
   background: rgb(229 72 77 / 0.15);
 }
+
+
+/* Menu lateral */
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.72);
+  transition: background 0.15s, color 0.15s;
+}
+.side-link:hover {
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+}
+.side-link[aria-current="page"] {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  box-shadow: inset 3px 0 0 #a9bbff;
+}
+.side-cash {
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgb(169 187 255 / 0.2), rgb(255 255 255 / 0.05));
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+/* Painéis da página do jogador: cantos arredondados, como num painel de controle */
+.dash .card {
+  clip-path: none;
+  border-radius: 18px;
+}
+
+/* Conteúdo ao lado do menu lateral nunca estica a página */
+.dash { min-width: 0; }

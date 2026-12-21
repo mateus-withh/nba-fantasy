@@ -110,12 +110,15 @@ export function GameTable({
   me,
   names,
   avg,
+  bare = false,
 }: {
   player: Player
   lines: GameLine[]
   me: string | undefined
   names: Map<string, string>
   avg: number
+  /** sem o cartão e o título (para ficar dentro de uma aba) */
+  bare?: boolean
 }) {
   if (lines.length === 0) return null
   const cols = [
@@ -126,12 +129,15 @@ export function GameTable({
     ['blocks', 'BLK'],
     ['turnovers', 'TOV'],
   ] as const
+  const Wrap = bare ? 'div' : 'section'
   return (
-    <section className="card p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl">Últimas partidas</h2>
-        <span className="text-xs text-muted">Pontos fantasy da vaga em que ele estava no elenco do dono</span>
-      </div>
+    <Wrap className={bare ? undefined : 'card p-5'}>
+      {!bare && (
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl">Últimas partidas</h2>
+          <span className="text-xs text-muted">Pontos fantasy da vaga em que ele estava no elenco do dono</span>
+        </div>
+      )}
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[40rem] border-separate border-spacing-y-1.5 text-sm">
           <thead>
@@ -179,6 +185,6 @@ export function GameTable({
           </tbody>
         </table>
       </div>
-    </section>
+    </Wrap>
   )
 }

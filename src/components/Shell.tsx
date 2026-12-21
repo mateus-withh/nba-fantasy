@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { Handshake, Home, Menu, Search, ShieldCheck, Users, X } from 'lucide-react'
+import { BarChart3, CalendarDays, Handshake, History, Home, LogOut, Menu, Search, ShieldCheck, UserRound, Users, X } from 'lucide-react'
 import { useAuth } from '@/store/auth'
 import { supabase } from '@/lib/supabase'
 import { hoops } from '@/lib/money'
@@ -15,9 +15,6 @@ import { useInjuries } from '@/store/injuries'
 import { useGames, useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 import DayRecap from '@/components/DayRecap'
-
-const link =
-  'whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em] text-fg/90 underline-offset-[5px] hover:text-fg hover:underline aria-[current=page]:text-fg aria-[current=page]:underline'
 
 const tab =
   'flex w-full flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted aria-[current=page]:text-fg'
@@ -66,52 +63,79 @@ export default function Shell({ children }: { children: ReactNode }) {
   const market = useMarket()
   const marketLine = round ? `${marketText(market)} · Rodada ${round.number}` : marketText(market)
 
-  return (
-    <div className="min-h-screen">
-      <DayRecap />
-      <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-          <LogoMark />
+  const items = [
+    { to: '/', label: 'Início', Icon: Home, end: true },
+    { to: '/elenco', label: 'Elenco', Icon: Users },
+    { to: '/jogadores', label: 'Jogadores', Icon: Search },
+    { to: '/lances', label: 'Lances', Icon: Handshake, badge: pending },
+    { to: '/rodadas', label: 'Rodadas', Icon: CalendarDays },
+    { to: '/ranking', label: 'Ranking', Icon: BarChart3 },
+    { to: '/historico', label: 'Histórico', Icon: History },
+    { to: '/perfil', label: 'Perfil', Icon: UserRound },
+  ]
 
-          <nav className="hidden items-center gap-5 md:flex" aria-label="Principal">
-            <NavLink to="/" end className={link}>
-              Início
+  return (
+    <div className="min-h-screen md:pl-60">
+      <DayRecap />
+
+      {/* Menu lateral (computador) */}
+      <aside
+        aria-label="Menu lateral"
+        className="side fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-black/25 px-4 py-5 backdrop-blur md:flex"
+      >
+        <div className="flex items-center gap-3 px-2">
+          <LogoMark />
+          <span className="font-display text-lg font-extrabold uppercase leading-none tracking-tight">
+            Fantasy
+            <br />
+            NBA
+          </span>
+        </div>
+
+        <nav className="mt-7 flex flex-1 flex-col gap-1" aria-label="Principal">
+          {items.map(({ to, label, Icon, end, badge }) => (
+            <NavLink key={to} to={to} end={end} className="side-link">
+              <Icon size={18} aria-hidden />
+              <span className="flex-1">{label}</span>
+              {!!badge && badge > 0 && (
+                <span className="rounded-full bg-fg px-1.5 text-[10px] font-bold text-bg">{badge}</span>
+              )}
             </NavLink>
-            <NavLink to="/elenco" className={link}>
-              Elenco
+          ))}
+          {profile?.role === 'admin' && (
+            <NavLink to="/admin" className="admin-nav mt-3 self-start">
+              <ShieldCheck size={13} aria-hidden /> Admin
             </NavLink>
-            <NavLink to="/jogadores" className={link}>
-              Jogadores
-            </NavLink>
-            <NavLink to="/lances" className={link}>
-              Lances
-              {pending > 0 && <span className="ml-1.5 rounded-full bg-fg px-1.5 text-[10px] font-bold text-bg">{pending}</span>}
-            </NavLink>
-            <NavLink to="/rodadas" className={link}>
-              Rodadas
-            </NavLink>
-            <NavLink to="/ranking" className={link}>
-              Ranking
-            </NavLink>
-            <NavLink to="/historico" className={link}>
-              Histórico
-            </NavLink>
-            <NavLink to="/perfil" className={link}>
-              Perfil
-            </NavLink>
-            {profile?.role === 'admin' && (
-              <NavLink to="/admin" className="admin-nav">
-                <ShieldCheck size={13} aria-hidden /> Admin
-              </NavLink>
-            )}
-          </nav>
+          )}
+        </nav>
+
+        <div className="side-cash">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Seu caixa</span>
+          <b className="num mt-1 block text-2xl font-extrabold">{hoops(cash)}</b>
+        </div>
+      </aside>
+
+      <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
+          <span className="md:hidden">
+            <LogoMark />
+          </span>
+          <p className="hidden min-w-0 flex-1 text-xs text-muted md:block">
+            <span className={market.open ? 'text-up' : 'text-down'} aria-hidden>
+              ●
+            </span>{' '}
+            {marketLine}
+          </p>
 
           <div className="ml-auto flex items-center gap-5 text-sm">
-            <span className="text-right leading-tight">
+            <span className="text-right leading-tight md:hidden">
               <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Caixa</span>
               <span className="num font-semibold">{hoops(cash)}</span>
             </span>
             <span className="hidden items-center gap-2 sm:flex">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-raised text-xs font-bold uppercase">
+                {nome.slice(0, 2)}
+              </span>
               {nome}
               {profile?.role === 'admin' && (
                 <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">admin</span>
@@ -119,13 +143,13 @@ export default function Shell({ children }: { children: ReactNode }) {
             </span>
             <button
               onClick={() => void signOut()}
-              className="link hidden text-[11px] font-semibold uppercase tracking-[0.14em] md:block"
+              className="link hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] md:inline-flex"
             >
-              Sair
+              <LogOut size={14} aria-hidden /> Sair
             </button>
           </div>
         </div>
-        <p className="mx-auto max-w-6xl px-5 pb-2 text-xs text-muted">
+        <p className="mx-auto max-w-6xl px-5 pb-2 text-xs text-muted md:hidden">
           <span className={market.open ? 'text-up' : 'text-down'} aria-hidden>
             ●
           </span>{' '}

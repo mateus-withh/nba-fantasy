@@ -15,7 +15,7 @@ const cell = (m: number | null, a: number | null) => (m == null || a == null ? '
 type Range = 5 | 0
 
 /** Minutos, arremessos e regularidade. Só aparece quando há jogos lançados. */
-export default function PlayerShooting({ logs }: { logs: GameExtras[] }) {
+export default function PlayerShooting({ logs, bare = false }: { logs: GameExtras[]; bare?: boolean }) {
   const [range, setRange] = useState<Range>(5)
   if (logs.length === 0) return null
 
@@ -34,8 +34,9 @@ export default function PlayerShooting({ logs }: { logs: GameExtras[] }) {
     { label: 'Jogos com esses dados', value: `${s.withData} de ${s.games}`, sub: 'minutos e arremessos' },
   ]
 
+  const Wrap = bare ? 'div' : 'section'
   return (
-    <section className="card p-5">
+    <Wrap className={bare ? 'pt-4' : 'card p-5'}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-xl">Minutos, arremessos e regularidade</h3>
         <div role="tablist" aria-label="Período" className="flex gap-1 text-sm">
@@ -105,6 +106,6 @@ export default function PlayerShooting({ logs }: { logs: GameExtras[] }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </Wrap>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Coins, Gauge, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
+import { Flame, Gauge, Layers, Share2, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import Shell from '@/components/Shell'
 import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
@@ -8,7 +8,8 @@ import BidForm from '@/components/BidForm'
 import TransferPanel from '@/components/TransferPanel'
 import BackLink from '@/components/BackLink'
 import NextGames from '@/components/NextGames'
-import { GameTable, ScoreCards, withOpponents } from '@/components/RecentGames'
+import { GameTable, withOpponents } from '@/components/RecentGames'
+import PlayerPhoto from '@/components/PlayerPhoto'
 import PlayerShooting from '@/components/PlayerShooting'
 import { teamColor } from '@/lib/teamColors'
 import { feeOf } from '@/lib/economy'
@@ -18,9 +19,7 @@ import { useRebuyFree } from '@/store/history'
 import { useGames } from '@/store/games'
 import { fmtDate } from '@/pages/Rounds'
 import { hoops } from '@/lib/money'
-import { initialsOf, splitName } from '@/lib/names'
-import { headshotSources } from '@/lib/photos'
-import { SLOT_LABEL, posLabel, positionsOf } from '@/lib/slots'
+import { SLOT_LABEL, positionsOf } from '@/lib/slots'
 import { teamInfo } from '@/lib/teams'
 import { useAuth } from '@/store/auth'
 import { useBids } from '@/store/bids'
@@ -59,23 +58,6 @@ function smooth(p: [number, number][]) {
     d += ` C${cx},${a[1]} ${cx},${b[1]} ${b[0]},${b[1]}`
   }
   return d
-}
-
-function HeroPhoto({ srcs, initials }: { srcs: string[]; initials: string }) {
-  const [i, setI] = useState(0)
-  if (i >= srcs.length) {
-    return <div className="absolute inset-0 grid place-items-center text-7xl font-extrabold text-fg/25">{initials}</div>
-  }
-  return (
-    <img
-      src={srcs[i]}
-      alt=""
-      referrerPolicy="no-referrer"
-      draggable={false}
-      onError={() => setI(i + 1)}
-      className="absolute bottom-0 left-1/2 w-[150%] max-w-none -translate-x-1/2"
-    />
-  )
 }
 
 function Spark({ values, color, id }: { values: number[]; color: string; id: string }) {
@@ -259,6 +241,7 @@ export default function PlayerDetail() {
   const rebuy = useRebuyFree(me)
   const { weights, load: loadWeights } = useScoring()
   const [perGame, setPerGame] = useState(false)
+  const [tab, setTab] = useState<'jogos' | 'arremessos' | 'rodadas' | null>(null)
   const [bidding, setBidding] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const market = useMarket()
@@ -300,8 +283,6 @@ export default function PlayerDetail() {
   const games = played.reduce((a, x) => a + x.s.games, 0)
   const avg = games ? played.reduce((a, x) => a + x.s.fantasy, 0) / games : 0
   const last3 = played.slice(0, 3)
-  const last3Games = last3.reduce((a, x) => a + x.s.games, 0)
-  const last3Avg = last3Games ? last3.reduce((a, x) => a + x.s.fantasy, 0) / last3Games : 0
   const perGameOf = (get: (s: RoundStat) => number, list: Played[]) => {
     const g = list.reduce((a, x) => a + x.s.games, 0)
     return g ? list.reduce((a, x) => a + get(x.s), 0) / g : 0
@@ -354,20 +335,13 @@ export default function PlayerDetail() {
       : `No elenco de ${profiles.find((p) => p.id === ownerId)?.display_name ?? 'outro jogador'}`
   const lastChange = changes.find((c) => c.player_id === id)
   const pricePct = Math.max(0, Math.min(1, (player.price - 3000) / 9000))
-  const [first, last] = splitName(player.name)
   const teamName = teamInfo(player.nba_team)?.name ?? player.nba_team
   const lines = withOpponents(recent, calendar, player.nba_team)
   const names = new Map(profiles.map((p) => [p.id, p.display_name]))
 
-  const negotiate = (cls: string) => (
-    <div className={cls}>
-      <section className="card p-5">
-        <h3 className="font-display text-xl">Negociar</h3>
-        <p className="mt-2 text-sm text-muted">
-          {marketText(market)}. Você leva os pontos dos jogos que começarem depois da compra.
-          {eco.buy_fee_pct > 0 && ` Toda compra tem taxa de ${eco.buy_fee_pct.toLocaleString('pt-BR')}% (${rebuy(player.id) ? 'isenta nesse jogador, porque você o vendeu há pouco' : `${hoops(feeOf(player.price, eco))} nesse jogador`}).`}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+  const actionsBlock = (
+    <>
+        <div className="flex flex-wrap gap-2">
           {!ownerId && player.active && (
             <>
               {positionsOf(player).map((ps) => (
@@ -416,375 +390,365 @@ export default function PlayerDetail() {
             </button>
           )}
         </div>
-        {actionError && (
-          <p role="alert" className="mt-3 text-sm">
-            {actionError}
-          </p>
-        )}
-      </section>
-      {bidding && <BidForm key={player.id} player={player} onDone={() => setBidding(false)} />}
-    </div>
+      {actionError && (
+        <p role="alert" className="mt-2 text-sm">
+          {actionError}
+        </p>
+      )}
+    </>
   )
+  const noteText = (
+    <>
+          {marketText(market)}. Você leva os pontos dos jogos que começarem depois da compra.
+          {eco.buy_fee_pct > 0 && ` Toda compra tem taxa de ${eco.buy_fee_pct.toLocaleString('pt-BR')}% (${rebuy(player.id) ? 'isenta nesse jogador, porque você o vendeu há pouco' : `${hoops(feeOf(player.price, eco))} nesse jogador`}).`}
+    </>
+  )
+
+  const kpiIcons = [Gauge, Flame, Layers, Share2]
+  const current: 'jogos' | 'arremessos' | 'rodadas' = tab ?? (lines.length > 0 ? 'jogos' : 'rodadas')
+  const delta = lastChange ? lastChange.new_price - lastChange.old_price : undefined
+  const tabs = [
+    ['jogos', 'Últimas partidas'],
+    ['arremessos', 'Minutos e arremessos'],
+    ['rodadas', 'Rodada a rodada'],
+  ] as const
 
   return (
     <Shell>
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <main className="dash mx-auto max-w-6xl min-w-0 px-5 py-6">
         <BackLink fallback="/jogadores" label="Jogadores" />
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            {/* Herói: foto, nome grande, selos e placares das últimas partidas */}
-            <section className="card relative overflow-hidden">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0"
-                style={{ background: `radial-gradient(circle at 16% 45%, ${teamColor(player.nba_team)}99, transparent 55%)` }}
-              />
-              <span
-                aria-hidden
-                className="font-display pointer-events-none absolute right-5 top-2 select-none text-[9rem] font-extrabold leading-none text-fg/[0.04]"
-              >
-                {posLabel(player)}
+        {/* Cabeçalho enxuto: quem é, quanto custa e o que dá para fazer */}
+        <section className="card relative mt-3 overflow-hidden p-5">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{ background: `radial-gradient(circle at 8% 50%, ${teamColor(player.nba_team)}66, transparent 45%)` }}
+          />
+          <div className="relative flex flex-wrap items-center gap-x-6 gap-y-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <PlayerPhoto key={player.id} name={player.name} nbaId={player.nba_id} size={88} />
+              <div className="min-w-0">
+                <h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-tight sm:text-4xl">
+                  {player.name}
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+                  <span className="flex items-center gap-2">
+                    <TeamLogo key={player.nba_team} abbr={player.nba_team} size={22} />
+                    {teamName}
+                  </span>
+                  <span className="inline-flex overflow-hidden rounded-md border border-line text-[11px] font-bold tracking-wider">
+                    {positionsOf(player).map((p, i) => (
+                      <i key={p} className={`px-2 py-0.5 not-italic ${i === 0 ? 'bg-white text-accent-ink' : 'bg-black/30 text-fg/80'}`}>
+                        {p}
+                      </i>
+                    ))}
+                  </span>
+                  <InjuryBadge injury={injury} />
+                </div>
+              </div>
+            </div>
+
+            <div className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Preço</p>
+                <p className="num text-2xl font-extrabold leading-tight">{hoops(player.price)}</p>
+                <p className="text-xs">
+                  <Delta value={delta} />
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Dono</p>
+                <p className="text-sm font-semibold">{ownerText}</p>
+              </div>
+              <div className="flex flex-col items-end gap-1">{actionsBlock}</div>
+            </div>
+          </div>
+          {injury && (
+            <p className={`inj-line is-${injury.status} relative mt-4`}>
+              <span>
+                {[injury.detail, injury.return_date ? `retorno: ${injury.return_date}` : null].filter(Boolean).join(' · ') ||
+                  (injury.status === 'out' ? 'Fora dos próximos jogos' : 'Status incerto')}
               </span>
-              <div className="relative grid md:grid-cols-[18rem_1fr]">
-                <div className="relative h-[22rem] overflow-hidden md:h-auto md:min-h-[26rem]">
-                  <div aria-hidden className="absolute inset-x-8 bottom-0 top-14 rounded-full bg-raised/40" />
-                  <HeroPhoto
-                    key={player.id}
-                    srcs={player.nba_id ? headshotSources(player.nba_id, true) : []}
-                    initials={initialsOf(player.name)}
-                  />
-                </div>
-                <div className="flex flex-col gap-5 p-6 md:py-8 md:pl-2">
-                  <div>
-                    <span className="inline-flex overflow-hidden rounded-md border border-line text-[11px] font-bold tracking-wider">
-                      {positionsOf(player).map((p, i) => (
-                        <i key={p} className={`px-2.5 py-1 not-italic ${i === 0 ? 'bg-white text-accent-ink' : 'bg-black/30 text-fg/80'}`}>
-                          {p}
-                        </i>
-                      ))}
+            </p>
+          )}
+          <p className="relative mt-3 max-w-3xl text-xs text-muted">{noteText}</p>
+        </section>
+        {bidding && (
+          <div className="mt-4">
+            <BidForm key={player.id} player={player} onDone={() => setBidding(false)} />
+          </div>
+        )}
+
+        {/* Quatro números e seus minigráficos */}
+        {played.length > 0 && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+            {kpis.map((k, i) => {
+              const overall = perGameOf(k.get, played)
+              const l3 = perGameOf(k.get, last3)
+              const pct = overall ? ((l3 - overall) / overall) * 100 : 0
+              const Icon = kpiIcons[i]
+              return (
+                <section key={k.label} className="card p-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/10" style={{ color: k.color }}>
+                      <Icon size={16} aria-hidden />
                     </span>
-                    <h1 className="font-display mt-2 text-5xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl">
-                      {first}
-                      <br />
-                      {last}
-                    </h1>
-                    <div className="mt-3 flex items-center gap-2.5 text-sm text-muted">
-                      <TeamLogo key={player.nba_team} abbr={player.nba_team} size={28} />
-                      {teamName}
-                    </div>
-                    {injury && (
-                      <p className={`inj-line is-${injury.status} mt-3`}>
-                        <InjuryBadge injury={injury} />
-                        <span>{[injury.detail, injury.return_date ? `retorno: ${injury.return_date}` : null].filter(Boolean).join(' · ') || (injury.status === 'out' ? 'Fora dos próximos jogos' : 'Status incerto')}</span>
-                      </p>
-                    )}
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{k.label}</p>
                   </div>
-
-                  <dl className="grid grid-cols-3 gap-3">
-                    {[
-                      { icon: Coins, label: 'Preço (Hoops)', value: dec(player.price, 0), sub: lastChange ? `${lastChange.new_price - lastChange.old_price >= 0 ? '▲' : '▼'} ${hoops(Math.abs(lastChange.new_price - lastChange.old_price))}` : 'sem variação' },
-                      { icon: Trophy, label: 'Jogos', value: String(games), sub: 'nas rodadas' },
-                      { icon: Gauge, label: 'Fantasy/jogo', value: games ? dec(avg, 1) : '—', sub: last3Games ? `últ. 3: ${dec(last3Avg, 1)}` : 'sem dados' },
-                    ].map(({ icon: Icon, label, value, sub }) => (
-                      <div key={label} className="rounded-2xl border border-line bg-white/[0.07] px-3 py-3 text-center backdrop-blur-sm">
-                        <Icon size={16} className="mx-auto text-accent" aria-hidden />
-                        <dd className="num mt-1 text-xl font-extrabold leading-tight">{value}</dd>
-                        <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</dt>
-                        <p className="mt-0.5 text-[10px] text-muted">{sub}</p>
-                      </div>
-                    ))}
-                  </dl>
-
-                  <div>
-                    <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Últimas partidas</h2>
-                    <ScoreCards player={player} lines={lines} me={me} names={names} />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {negotiate('lg:hidden')}
-
-            <GameTable player={player} lines={lines} me={me} names={names} avg={avg} />
-
-            <PlayerShooting logs={logs} />
-
-
-            {/* Indicadores com minigráficos */}
-            {played.length > 0 && (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {kpis.map((k, i) => {
-                  const overall = perGameOf(k.get, played)
-                  const l3 = perGameOf(k.get, last3)
-                  const pct = overall ? ((l3 - overall) / overall) * 100 : 0
-                  return (
-                    <section key={k.label} className="card p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">{k.label}</p>
-                      <p className="num mt-2 text-2xl font-bold">{dec(overall, 1)}</p>
-                      <p className="mt-1 text-xs text-muted">
-                        Últimas 3 rodadas:{' '}
-                        <span className={pct >= 0 ? 'text-up' : 'text-down'}>
-                          {pct >= 0 ? '▲' : '▼'} {dec(Math.abs(pct), 1)}%
-                        </span>
-                      </p>
-                      <Spark values={asc.map((x) => k.get(x.s) / x.s.games)} color={k.color} id={`k${i}`} />
-                    </section>
-                  )
-                })}
-              </div>
-            )}
-
-            {played.length > 0 && <TrendChart data={asc.map((x) => ({ n: x.r.number, v: x.fpg }))} />}
-
-            {played.length > 0 && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <section className="card p-5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-xl">Rodadas recentes</h3>
-                  </div>
-                  <ul className="mt-3">
-                    {played.slice(0, 4).map((x) => (
-                      <li key={x.r.id} className="flex items-center gap-3 border-b border-line py-2.5 text-sm last:border-0">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised text-xs font-bold">
-                          R{x.r.number}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <Link to={`/rodadas/${x.r.id}`} className="font-medium hover:underline">
-                            Rodada {x.r.number}
-                          </Link>
-                          <p className="text-xs text-muted">
-                            {x.s.points} PTS, {x.s.rebounds} REB, {x.s.assists} AST em {x.s.games} {x.s.games === 1 ? 'jogo' : 'jogos'}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="num font-bold">{dec(x.fpg, 1)}</p>
-                          <p className={`text-xs ${x.fpg >= avg ? 'text-up' : 'text-down'}`}>
-                            {x.fpg >= avg ? '▲ acima da média' : '▼ abaixo da média'}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-
-                <section className="card p-5">
-                  <h3 className="font-display text-xl">De onde vêm os pontos</h3>
-                  <div className="mt-4">
-                    {parts.length > 0 ? <Donut parts={parts} /> : <p className="text-sm text-muted">Carregando pesos…</p>}
-                  </div>
-                  {w && (
-                    <p className="mt-3 text-xs text-muted">
-                      Com os pesos atuais da posição. Os erros descontaram {dec(errorsCost, 1)} pontos no total.
+                  <div className="mt-3 flex items-end justify-between gap-2">
+                    <p className="num text-3xl font-extrabold leading-none">{dec(overall, 1)}</p>
+                    <p className={`text-xs font-semibold ${pct >= 0 ? 'text-up' : 'text-down'}`} title="Últimas 3 rodadas contra a média geral">
+                      {pct >= 0 ? '▲' : '▼'} {dec(Math.abs(pct), 1)}%
                     </p>
-                  )}
+                  </div>
+                  <Spark values={asc.map((x) => k.get(x.s) / x.s.games)} color={k.color} id={`k${i}`} />
                 </section>
-              </div>
-            )}
+              )
+            })}
+          </div>
+        )}
 
-            {played.length === 0 && (
-              <section className="card p-6 text-sm text-muted">
-                Ainda não há estatísticas desse jogador. Os gráficos e as médias aparecem depois que a primeira rodada em que ele jogou for fechada.
-              </section>
+        {/* Tendência e de onde vêm os pontos, lado a lado */}
+        {played.length > 0 && (
+          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+            <TrendChart data={asc.map((x) => ({ n: x.r.number, v: x.fpg }))} />
+            <section className="card p-5">
+              <h3 className="font-display text-xl">De onde vêm os pontos</h3>
+              <div className="mt-4">
+                {parts.length > 0 ? <Donut parts={parts} /> : <p className="text-sm text-muted">Carregando pesos…</p>}
+              </div>
+              {w && (
+                <p className="mt-3 text-xs text-muted">
+                  Pesos atuais da posição. Os erros descontaram {dec(errorsCost, 1)} pontos no total.
+                </p>
+              )}
+            </section>
+          </div>
+        )}
+
+        {played.length === 0 && (
+          <section className="card mt-4 p-6 text-sm text-muted">
+            Ainda não há estatísticas desse jogador. Os gráficos e as médias aparecem depois que a primeira rodada em que ele jogou for fechada.
+          </section>
+        )}
+
+        {/* Abas: o que era uma página comprida vira um painel só */}
+        <section className="card mt-4 p-5">
+          <div role="tablist" aria-label="Detalhes do jogador" className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
+            {tabs.map(([key, label]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={current === key}
+                onClick={() => setTab(key)}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${current === key ? 'border-accent bg-white/15' : 'border-line text-muted hover:text-fg'}`}
+              >
+                {label}
+              </button>
+            ))}
+            {current === 'rodadas' && (
+              <span className="ml-auto flex gap-2">
+                <button className="chip" aria-pressed={!perGame} onClick={() => setPerGame(false)}>
+                  Total da rodada
+                </button>
+                <button className="chip" aria-pressed={perGame} onClick={() => setPerGame(true)}>
+                  Média por jogo
+                </button>
+              </span>
             )}
           </div>
 
-          {/* Coluna lateral */}
-          <div className="flex min-w-0 flex-col gap-4">
-            <section className="card p-5">
-              <h3 className="font-display text-xl">Resumo das rodadas</h3>
-              <div className="mt-4 flex items-center gap-4">
-                <div className="relative h-[110px] w-[110px] shrink-0">
-                  <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden>
-                    <circle cx="60" cy="60" r="52" fill="none" stroke="rgb(255 255 255 / 0.14)" strokeWidth="9" />
-                    <circle
-                      cx="60"
-                      cy="60"
-                      r="52"
-                      fill="none"
-                      stroke="#a9bbff"
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                      strokeDasharray={`${327 * pricePct} 327`}
-                      transform="rotate(-90 60 60)"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 grid place-content-center text-center">
-                    <b className="num text-2xl">{Math.round(pricePct * 100)}%</b>
-                    <span className="text-[9px] text-muted">do teto de preço</span>
-                  </div>
+          {current === 'jogos' &&
+            (lines.length > 0 ? (
+              <GameTable bare player={player} lines={lines} me={me} names={names} avg={avg} />
+            ) : (
+              <p className="mt-4 text-sm text-muted">
+                Nenhuma partida lançada ainda. Elas aparecem aqui quando você importar os jogos de um dia.
+              </p>
+            ))}
+
+          {current === 'arremessos' && <PlayerShooting bare logs={logs} />}
+
+          {current === 'rodadas' && (
+            <div className="relative mt-3 overflow-x-auto">
+              <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-line">
+                    <th className="px-3 py-3">Rodada</th>
+                    <th className="px-3 py-3 text-right">Jogos</th>
+                    {COLS.map(([, label]) => (
+                      <th key={label} className="px-3 py-3 text-right">
+                        {label}
+                      </th>
+                    ))}
+                    <th className="px-3 py-3 text-right">Fantasy</th>
+                    <th className="px-3 py-3 text-right">Por jogo</th>
+                    <th className="px-3 py-3 text-right">Preço depois</th>
+                    <th className="px-3 py-3 text-right">Var.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ r, s, c }) => (
+                    <tr key={r.id} className="border-b border-line last:border-0 hover:bg-raised/60">
+                      <td className="px-3 py-3">
+                        <Link to={`/rodadas/${r.id}`} className="link" title={`Semana de ${fmtDate(r.starts_on)}`}>
+                          Rodada {r.number}
+                        </Link>
+                      </td>
+                      {s ? (
+                        <>
+                          <td className="num px-3 py-3 text-right">{s.games}</td>
+                          {COLS.map(([k]) => (
+                            <td key={k} className="num px-3 py-3 text-right">
+                              {perGame && s.games > 0 ? dec(s[k] / s.games, 1) : s[k]}
+                            </td>
+                          ))}
+                          <td className="num px-3 py-3 text-right font-semibold">{dec(s.fantasy, 2)}</td>
+                          <td className="num px-3 py-3 text-right">{s.games > 0 ? dec(s.fantasy / s.games, 2) : '—'}</td>
+                        </>
+                      ) : (
+                        <td colSpan={COLS.length + 3} className="px-3 py-3 text-muted">
+                          Não jogou nessa rodada (ou sem estatísticas lançadas).
+                        </td>
+                      )}
+                      <td className="num px-3 py-3 text-right">{c ? hoops(c.new_price) : '—'}</td>
+                      <td className="num px-3 py-3 text-right text-xs">
+                        <Delta value={c ? c.new_price - c.old_price : undefined} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {rows.length === 0 && (
+                <p className="p-6 text-sm text-muted">
+                  Ainda não há rodadas fechadas. As estatísticas aparecem aqui depois que a primeira rodada for fechada.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Cartões menores */}
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+          <section className="card p-5">
+            <h3 className="font-display text-xl">Médias por jogo</h3>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {COLS.map(([k, label]) => (
+                <div key={k} className="rounded-xl border border-line bg-white/[0.05] py-2">
+                  <dd className="num text-lg font-bold">{games ? dec(tot(k) / games, 1) : '—'}</dd>
+                  <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">{label}</dt>
                 </div>
-                <div className="min-w-0 flex-1 text-sm">
-                  {COLS.map(([k, label]) => (
-                    <div key={k} className="flex items-center justify-between py-1">
-                      <span className="text-muted">{label}</span>
-                      <b className="num">{games ? dec(tot(k) / games, 1) : '—'}</b>
+              ))}
+            </dl>
+            <div className="mt-4">
+              <div className="flex items-baseline justify-between text-xs text-muted">
+                <span>Preço no teto de {hoops(12000)}</span>
+                <b className="num text-fg">{Math.round(pricePct * 100)}%</b>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${pricePct * 100}%` }} />
+              </div>
+            </div>
+          </section>
+
+          <section className="card p-5">
+            <h3 className="font-display text-xl">Informações</h3>
+            <div className="mt-2">
+              <Row label="Time">{teamName}</Row>
+              <Row label="Posição">{positionsOf(player).map((p) => SLOT_LABEL[p]).join(' / ')}</Row>
+              <Row label="Dono">{ownerText}</Row>
+              <Row label="Última variação">
+                <Delta value={delta} />
+              </Row>
+            </div>
+            {w && (
+              <>
+                <h4 className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Pontuação da posição</h4>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
+                  {[
+                    ['Pts', `×${dec(w.points, 2)}`],
+                    ['Reb', `×${dec(w.rebounds, 2)}`],
+                    ['Ast', `×${dec(w.assists, 2)}`],
+                    ['Stl', `×${dec(w.steals, 2)}`],
+                    ['Blk', `×${dec(w.blocks, 2)}`],
+                    ['Erro', `-${dec(w.turnovers, 2)}`],
+                  ].map(([l, v]) => (
+                    <div key={l} className="rounded-lg bg-white/[0.06] py-1.5">
+                      <dd className="num font-bold">{v}</dd>
+                      <dt className="text-[10px] uppercase tracking-wider text-muted">{l}</dt>
                     </div>
                   ))}
-                </div>
-              </div>
-              <p className="mt-2 text-xs text-muted">Médias por jogo nas rodadas em que ele jogou.</p>
-            </section>
+                </dl>
+              </>
+            )}
+          </section>
 
+          {played.length > 0 ? (
             <section className="card p-5">
-              <h3 className="font-display text-xl">Informações do jogador</h3>
-              <div className="mt-2">
-                <Row label="Time">{teamName}</Row>
-                <Row label="Posição">{positionsOf(player).map((p) => SLOT_LABEL[p]).join(' / ')}</Row>
-                <Row label="Dono">{ownerText}</Row>
-                <Row label="Preço atual">{hoops(player.price)}</Row>
-                <Row label="Última variação">
-                  <Delta value={lastChange ? lastChange.new_price - lastChange.old_price : undefined} />
-                </Row>
-              </div>
-              {w && (
-                <>
-                  <h4 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Pontuação da posição</h4>
-                  <div className="mt-1">
-                    <Row label="Ponto">{`×${dec(w.points, 2)}`}</Row>
-                    <Row label="Rebote">{`×${dec(w.rebounds, 2)}`}</Row>
-                    <Row label="Assistência">{`×${dec(w.assists, 2)}`}</Row>
-                    <Row label="Roubo">{`×${dec(w.steals, 2)}`}</Row>
-                    <Row label="Bloqueio">{`×${dec(w.blocks, 2)}`}</Row>
-                    <Row label="Erro">{`-${dec(w.turnovers, 2)}`}</Row>
-                  </div>
-                </>
-              )}
-            </section>
-
-            {negotiate('hidden lg:block')}
-
-            <NextGames player={player} />
-
-            <TransferPanel player={player} />
-
-            {played.length > 0 && (
-              <section className="card p-5">
-                <h3 className="font-display text-xl">Destaques</h3>
-                <ul className="mt-3 grid gap-3 text-sm">
-                  {best && (
-                    <li className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
-                        <Trophy size={16} aria-hidden />
-                      </span>
-                      <div>
-                        <b>Melhor rodada</b>
-                        <p className="text-xs text-muted">
-                          Rodada {best.r.number}, {dec(best.fpg, 2)} fantasy por jogo
-                        </p>
-                      </div>
-                    </li>
-                  )}
-                  {bestRise && (
-                    <li className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
-                        <TrendingUp size={16} aria-hidden />
-                      </span>
-                      <div>
-                        <b>Maior valorização</b>
-                        <p className="text-xs text-muted">
-                          +{hoops(bestRise.d)} na rodada {roundNumber(bestRise.c.round_id)}
-                        </p>
-                      </div>
-                    </li>
-                  )}
-                  {worstFall && (
-                    <li className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
-                        <TrendingDown size={16} aria-hidden />
-                      </span>
-                      <div>
-                        <b>Maior queda</b>
-                        <p className="text-xs text-muted">
-                          {hoops(worstFall.d)} na rodada {roundNumber(worstFall.c.round_id)}
-                        </p>
-                      </div>
-                    </li>
-                  )}
+              <h3 className="font-display text-xl">Destaques</h3>
+              <ul className="mt-3 grid gap-3 text-sm">
+                {best && (
                   <li className="flex items-center gap-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
-                      <Target size={16} aria-hidden />
+                      <Trophy size={16} aria-hidden />
                     </span>
                     <div>
-                      <b>Regularidade</b>
+                      <b>Melhor rodada</b>
                       <p className="text-xs text-muted">
-                        Acima da própria média em {above} de {played.length} {played.length === 1 ? 'rodada' : 'rodadas'}
+                        Rodada {best.r.number}, {dec(best.fpg, 2)} fantasy por jogo
                       </p>
                     </div>
                   </li>
-                </ul>
-              </section>
-            )}
-          </div>
-        </div>
-
-        {/* Tabela completa */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl">Rodada a rodada</h2>
-          <div className="flex gap-2">
-            <button className="chip" aria-pressed={!perGame} onClick={() => setPerGame(false)}>
-              Total da rodada
-            </button>
-            <button className="chip" aria-pressed={perGame} onClick={() => setPerGame(true)}>
-              Média por jogo
-            </button>
-          </div>
-        </div>
-
-        <div className="card mt-3 overflow-x-auto">
-          <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-line">
-                <th className="px-4 py-3">Rodada</th>
-                <th className="px-3 py-3 text-right">Jogos</th>
-                {COLS.map(([, label]) => (
-                  <th key={label} className="px-3 py-3 text-right">
-                    {label}
-                  </th>
-                ))}
-                <th className="px-3 py-3 text-right">Fantasy</th>
-                <th className="px-3 py-3 text-right">Por jogo</th>
-                <th className="px-3 py-3 text-right">Preço depois</th>
-                <th className="px-4 py-3 text-right">Var.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ r, s, c }) => (
-                <tr key={r.id} className="border-b border-line last:border-0 hover:bg-raised/60">
-                  <td className="px-4 py-3">
-                    <Link to={`/rodadas/${r.id}`} className="link" title={`Semana de ${fmtDate(r.starts_on)}`}>
-                      Rodada {r.number}
-                    </Link>
-                  </td>
-                  {s ? (
-                    <>
-                      <td className="num px-3 py-3 text-right">{s.games}</td>
-                      {COLS.map(([k]) => (
-                        <td key={k} className="num px-3 py-3 text-right">
-                          {perGame && s.games > 0 ? dec(s[k] / s.games, 1) : s[k]}
-                        </td>
-                      ))}
-                      <td className="num px-3 py-3 text-right font-semibold">{dec(s.fantasy, 2)}</td>
-                      <td className="num px-3 py-3 text-right">{s.games > 0 ? dec(s.fantasy / s.games, 2) : '—'}</td>
-                    </>
-                  ) : (
-                    <td colSpan={COLS.length + 3} className="px-3 py-3 text-muted">
-                      Não jogou nessa rodada (ou sem estatísticas lançadas).
-                    </td>
-                  )}
-                  <td className="num px-3 py-3 text-right">{c ? hoops(c.new_price) : '—'}</td>
-                  <td className="num px-4 py-3 text-right text-xs">
-                    <Delta value={c ? c.new_price - c.old_price : undefined} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 && (
-            <p className="p-6 text-sm text-muted">
-              Ainda não há rodadas fechadas. As estatísticas aparecem aqui depois que a primeira rodada for fechada.
-            </p>
+                )}
+                {bestRise && (
+                  <li className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
+                      <TrendingUp size={16} aria-hidden />
+                    </span>
+                    <div>
+                      <b>Maior valorização</b>
+                      <p className="text-xs text-muted">
+                        +{hoops(bestRise.d)} na rodada {roundNumber(bestRise.c.round_id)}
+                      </p>
+                    </div>
+                  </li>
+                )}
+                {worstFall && (
+                  <li className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
+                      <TrendingDown size={16} aria-hidden />
+                    </span>
+                    <div>
+                      <b>Maior queda</b>
+                      <p className="text-xs text-muted">
+                        {hoops(worstFall.d)} na rodada {roundNumber(worstFall.c.round_id)}
+                      </p>
+                    </div>
+                  </li>
+                )}
+                <li className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-raised">
+                    <Target size={16} aria-hidden />
+                  </span>
+                  <div>
+                    <b>Regularidade</b>
+                    <p className="text-xs text-muted">
+                      Acima da própria média em {above} de {played.length} {played.length === 1 ? 'rodada' : 'rodadas'}
+                    </p>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          ) : (
+            <div />
           )}
+
+          <NextGames player={player} />
+        </div>
+
+        <div className="mt-4">
+          <TransferPanel player={player} />
         </div>
       </main>
       {dialog}
