@@ -19,7 +19,9 @@ const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 
 
 export default function ScoringSettings({ edit = false }: { edit?: boolean }) {
   const isAdmin = useAuth((s) => s.profile?.role === 'admin') && edit
-  const { weights, load, save } = useScoring()
+  const { weights, bonuses, load, save, saveBonuses } = useScoring()
+  const [bDraft, setBDraft] = useState({ three_pm: '0.5', double_double: '1.5', triple_double: '3', starts_on: '' })
+  const [bMsg, setBMsg] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, Record<Key, string>>>({})
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -34,6 +36,27 @@ export default function ScoringSettings({ edit = false }: { edit?: boolean }) {
       ),
     )
   }, [weights])
+
+  useEffect(() => {
+    if (bonuses) {
+      setBDraft({
+        three_pm: String(bonuses.three_pm),
+        double_double: String(bonuses.double_double),
+        triple_double: String(bonuses.triple_double),
+        starts_on: bonuses.starts_on,
+      })
+    }
+  }, [bonuses])
+
+  async function submitBonuses(e: FormEvent) {
+    e.preventDefault()
+    const v = { three_pm: Number(bDraft.three_pm), double_double: Number(bDraft.double_double), triple_double: Number(bDraft.triple_double) }
+    if (Object.values(v).some((n) => !Number.isFinite(n) || n < 0 || n > 10) || !bDraft.starts_on) {
+      return setBMsg('Use valores de 0 a 10 e escolha a data de início.')
+    }
+    const err = await saveBonuses({ ...v, starts_on: bDraft.starts_on })
+    setBMsg(err ?? 'Bônus salvos. As rodadas ainda não fechadas foram recalculadas.')
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -109,6 +132,46 @@ export default function ScoringSettings({ edit = false }: { edit?: boolean }) {
           </p>
         )}
       </form>
+      {bonuses && (
+        <form onSubmit={submitBonuses} className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
+          <h3 className="font-semibold">Bônus (estilo DraftKings)</h3>
+          <p className="text-muted">
+            Somam por cima dos pesos da posição, iguais para todos. O bônus de bola de 3 só vale em jogos com o dado de
+            bolas de 3. O triplo-duplo também leva o bônus do duplo-duplo. Valem para jogos a partir de{' '}
+            {new Date(`${bonuses.starts_on}T12:00:00`).toLocaleDateString('pt-BR')}.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-4">
+            {([
+              ['three_pm', 'Bola de 3 (cada)'],
+              ['double_double', 'Duplo-duplo'],
+              ['triple_double', 'Triplo-duplo'],
+            ] as const).map(([k, label]) => (
+              <label key={k} className="block">
+                {label}
+                {isAdmin ? (
+                  <input
+                    type="number" min={0} max={10} step={0.25} className="input mt-1"
+                    value={bDraft[k]} onChange={(e) => setBDraft({ ...bDraft, [k]: e.target.value })}
+                  />
+                ) : (
+                  <span className="num mt-1 block font-medium">+{fmt(bonuses[k])}</span>
+                )}
+              </label>
+            ))}
+            {isAdmin && (
+              <label className="block">
+                Vale a partir de
+                <input
+                  type="date" className="input mt-1" value={bDraft.starts_on}
+                  onChange={(e) => setBDraft({ ...bDraft, starts_on: e.target.value })}
+                />
+              </label>
+            )}
+          </div>
+          {isAdmin && <button type="submit" className="btn">Salvar bônus</button>}
+          {bMsg && <p role="status" className="font-medium">{bMsg}</p>}
+        </form>
+      )}
     </details>
   )
 }
