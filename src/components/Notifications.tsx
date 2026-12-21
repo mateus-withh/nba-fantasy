@@ -73,8 +73,12 @@ export default function Notifications() {
       })
     }
     let news = 0
+    const dayAgo = Date.now() - 864e5
     for (const n of notices) {
-      if (n.kind === 'noticia' && ++news > 8) continue // só as 8 manchetes mais novas
+      if (n.kind === 'noticia') {
+        if (Date.parse(n.created_at) < dayAgo) continue // notícia vale por 1 dia
+        if (++news > 12) continue // só as 12 manchetes mais novas
+      }
       list.push({ id: `n-${n.id}`, kind: n.kind, title: n.title, body: n.body, at: n.created_at, url: n.url, source: n.source })
     }
     return list.filter((i) => !dismissed.has(i.id))
@@ -162,7 +166,7 @@ export default function Notifications() {
                       {i.body && <span className="block whitespace-pre-line text-sm text-muted">{i.body}</span>}
                       {i.url && (
                         <a href={i.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-xs font-semibold text-accent underline underline-offset-2">
-                          Ler na {i.source ?? 'fonte'} (em inglês)
+                          Ler na {i.source ?? 'fonte'} (original em inglês)
                         </a>
                       )}
                     </span>
