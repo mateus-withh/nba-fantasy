@@ -233,11 +233,11 @@ export default function PlayerDetail() {
 
   return (
     <Shell>
-      <main className="dash fit mx-auto max-w-6xl min-w-0 px-5 py-6">
+      <main className="dash mx-auto max-w-6xl min-w-0 px-5 py-6">
         <BackLink fallback="/jogadores" label="Jogadores" />
 
         {/* Cabeçalho enxuto: quem é, quanto custa e o que dá para fazer */}
-        <section className="card relative mt-3 shrink-0 overflow-hidden p-5">
+        <section className="card relative mt-3 overflow-hidden p-5">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
@@ -300,7 +300,7 @@ export default function PlayerDetail() {
 
         {/* Quatro números, bem compactos */}
         {played.length > 0 && (
-          <div className="mt-4 grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4 [&>*]:min-w-0">
+          <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4 [&>*]:min-w-0">
             {kpis.map((k, i) => {
               const overall = perGameOf(k.get, played)
               const l3 = perGameOf(k.get, last3)
@@ -336,8 +336,8 @@ export default function PlayerDetail() {
         )}
 
         {/* Abas: o que era uma página comprida vira um painel só */}
-        <section className="card mt-4 p-5 md:flex md:min-h-[13rem] md:shrink md:flex-col">
-          <div role="tablist" aria-label="Detalhes do jogador" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line pb-3">
+        <section className="card mt-4 p-5">
+          <div role="tablist" aria-label="Detalhes do jogador" className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
             {tabs.map(([key, label]) => (
               <button
                 key={key}
@@ -361,7 +361,6 @@ export default function PlayerDetail() {
             )}
           </div>
 
-          <div className="relative md:min-h-0 md:flex-1 md:overflow-auto">
           {current === 'jogos' &&
             (lines.length > 0 ? (
               <GameTable bare player={player} lines={lines} me={me} names={names} avg={avg} />
@@ -430,11 +429,10 @@ export default function PlayerDetail() {
               )}
             </div>
           )}
-          </div>
         </section>
 
         {/* Cartões menores */}
-        <div className="mt-4 grid shrink-0 gap-4 md:h-64 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0 md:[&>*]:min-h-0 md:[&>*]:overflow-y-auto">
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           <section className="card p-5">
             <h3 className="font-display text-xl">Médias por jogo</h3>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">

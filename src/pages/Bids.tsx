@@ -53,7 +53,7 @@ export default function Bids() {
 
   return (
     <Shell>
-      <main className="fit mx-auto max-w-6xl px-5 py-8">
+      <main className="mx-auto max-w-4xl px-5 py-8">
         <h1 className="font-display text-4xl">Lances</h1>
         <p className="mt-1 text-sm text-muted">Propostas por jogadores que já têm dono. O valor fica reservado até o lance ser respondido.</p>
 
@@ -63,9 +63,7 @@ export default function Bids() {
           </p>
         )}
 
-        <div className="mt-6 grid gap-x-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:overflow-hidden">
-        <div className="min-h-0 lg:overflow-y-auto lg:pr-1">
-        <section>
+        <section className="mt-8">
           <h2 className="font-display text-2xl">Recebidos</h2>
           <ul className="card mt-3 divide-y divide-line">
             {received.map((b) => {
@@ -103,7 +101,7 @@ export default function Bids() {
           {received.length === 0 && <p className="card mt-3 p-5 text-sm text-muted">Nenhum lance esperando resposta.</p>}
         </section>
 
-        <section className="mt-6">
+        <section className="mt-8">
           <h2 className="font-display text-2xl">Enviados</h2>
           <ul className="card mt-3 divide-y divide-line">
             {sent.map((b) => (
@@ -128,11 +126,9 @@ export default function Bids() {
           {sent.length === 0 && <p className="card mt-3 p-5 text-sm text-muted">Nenhum lance aberto da sua parte.</p>}
         </section>
 
-        </div>
-
-        <section className="mt-6 flex min-h-0 flex-col lg:mt-0">
+        <section className="mt-8">
           <h2 className="font-display text-2xl">Histórico</h2>
-          <ul className="card fit-scroll mt-3 divide-y divide-line">
+          <ul className="card mt-3 divide-y divide-line">
             {history.map((b) => (
               <li key={b.id} className={row}>
                 <span className="min-w-0 flex-1">
@@ -148,7 +144,6 @@ export default function Bids() {
           </ul>
           {history.length === 0 && <p className="card mt-3 p-5 text-sm text-muted">Ainda não há lances resolvidos.</p>}
         </section>
-        </div>
       </main>
       {dialog}
     </Shell>

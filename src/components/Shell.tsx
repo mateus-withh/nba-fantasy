@@ -75,7 +75,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   ]
 
   return (
-    <div className="min-h-screen md:flex md:h-screen md:flex-col md:overflow-hidden md:pl-60">
+    <div className="min-h-screen md:pl-60">
       <DayRecap />
 
       {/* Menu lateral (computador) */}
@@ -115,7 +115,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 shrink-0 bg-bg/80 backdrop-blur">
+      <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
           <span className="md:hidden">
             <LogoMark />
@@ -156,7 +156,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           {marketLine}
         </p>
       </header>
-      <div data-fit-wrap className="relative pb-24 md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-0">{children}</div>
+      <div className="pb-24 md:pb-0">{children}</div>
 
       {/* Menu do celular */}
       <nav

@@ -59,15 +59,13 @@ export default function RoundDetail() {
 
   return (
     <Shell>
-      <main className="fit mx-auto max-w-7xl px-6 py-8">
+      <main className="mx-auto max-w-4xl px-6 py-10">
         <BackLink fallback="/rodadas" label="Rodadas" />
-        <h1 className="mt-3 font-display text-4xl">Rodada {round.number}</h1>
+        <h1 className="mt-3 font-display text-5xl">Rodada {round.number}</h1>
         <p className="mt-2">
           Semana de {fmtDate(round.starts_on)} a {fmtDate(addDays(round.starts_on, 6))}, {roundStatus(round)}
         </p>
 
-        <div className="mt-6 grid gap-x-10 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-2">
         <section className="mt-8">
           <h2 className="font-display text-3xl">{closed ? 'Pontuação' : 'Pontuação parcial'}</h2>
           <p className="mt-1 text-sm text-muted">
@@ -78,7 +76,7 @@ export default function RoundDetail() {
               {closed ? 'Ninguém pontuou nessa rodada.' : 'Ninguém pontuou ainda. Os pontos aparecem conforme os jogos são lançados.'}
             </p>
           ) : (
-            <div className="mt-4 grid gap-8 2xl:grid-cols-2">
+            <div className="mt-4 grid gap-10 md:grid-cols-2">
               {scored.map((u) => {
                 const mine = rows
                   .filter((s) => s.user_id === u.id)
@@ -120,7 +118,7 @@ export default function RoundDetail() {
         )}
 
         {changes.length > 0 && (
-          <section className="mt-8">
+          <section className="mt-10">
             <h2 className="font-display text-3xl">Valorização da rodada</h2>
             <ul className="mt-3 border-t border-line">
               {[...changes]
@@ -142,14 +140,12 @@ export default function RoundDetail() {
           </section>
         )}
 
-        </div>
-
-        <section className="mt-10 flex min-w-0 flex-col lg:mt-0 lg:min-h-0">
+        <section className="mt-10">
           <h2 className="font-display text-3xl">Estatísticas da semana</h2>
           <p className="mt-1 text-sm text-muted">Totais de todos os jogadores, com ou sem dono.</p>
-          <div className="fit-scroll mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="sticky top-0 bg-bg">
+              <thead>
                 <tr className="border-b border-line">
                   <th className="py-2 pr-4 font-semibold">Jogador</th>
                   {['J', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'Fantasy'].map((h) => (
@@ -181,7 +177,6 @@ export default function RoundDetail() {
             {stats.length === 0 && <p className="py-4 text-sm">Nenhuma estatística lançada ainda.</p>}
           </div>
         </section>
-        </div>
       </main>
     </Shell>
   )

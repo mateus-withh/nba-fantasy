@@ -41,16 +41,16 @@ export default function RosterInsights({ insights, deltas, round, hasCalendar }:
   ]
 
   return (
-    <div className="mt-10 space-y-8 lg:mt-0 lg:space-y-5">
+    <div className="mt-10 space-y-8">
       <section>
         <h2 className="font-display text-2xl">
           Resumo {round ? `da rodada ${round.number}` : 'do elenco'}
         </h2>
-        <dl className="mt-3 grid grid-cols-3 gap-3 lg:mt-2">
+        <dl className="mt-3 grid grid-cols-3 gap-3">
           {cards.map(([label, value, sub]) => (
-            <div key={label} className="card p-4 lg:px-4 lg:py-2.5">
+            <div key={label} className="card p-4">
               <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</dt>
-              <dd className="num mt-1 text-2xl font-bold lg:mt-0 lg:text-xl">{value}</dd>
+              <dd className="num mt-1 text-2xl font-bold">{value}</dd>
               {sub && <p className="mt-0.5 text-[11px] text-muted">{sub}</p>}
             </div>
           ))}

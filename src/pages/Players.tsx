@@ -182,13 +182,12 @@ export default function Players() {
   function openBid(p: Player) {
     setOpenId(null)
     setBidding(p)
-    document.querySelector('[data-fit-wrap]')?.scrollTo({ top: 0, behavior: 'smooth' })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
     <Shell>
-      <main className={`fit mx-auto px-5 py-8 ${cards ? 'max-w-7xl' : 'max-w-5xl'}`}>
+      <main className={`mx-auto px-5 py-8 ${cards ? 'max-w-7xl' : 'max-w-5xl'}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-4xl">Jogadores</h1>
@@ -300,9 +299,9 @@ export default function Players() {
         )}
 
         {cards ? (
-          <div className="mt-4 flex flex-col gap-4 md:min-h-0 md:flex-1">
+          <div className="mt-4 space-y-4">
             {team && (
-              <aside className="card flex shrink-0 items-center gap-4 p-4">
+              <aside className="card flex items-center gap-4 p-4">
                 <TeamLogo key={team} abbr={team} size={56} />
                 <div>
                   <p className="font-display text-2xl leading-none">{team}</p>
@@ -318,7 +317,7 @@ export default function Players() {
                 {players.length === 0 ? 'Nenhum jogador cadastrado ainda.' : 'Nenhum jogador com esse filtro.'}
               </p>
             ) : (
-              <div className="pcard-grid fit-scroll" role="list">
+              <div className="pcard-grid" role="list">
                 {pageList.map((p) => {
                   const owner = ownerOf.get(p.id)
                   const noCash = !owner && p.active && myCash < cost(p)
@@ -342,7 +341,7 @@ export default function Players() {
               </div>
             )}
             {pages > 1 && (
-              <nav className="flex shrink-0 flex-wrap items-center justify-center gap-1.5" aria-label="Páginas">
+              <nav className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Páginas">
                 <button className="chip" disabled={cur === 1} onClick={() => setPage(cur - 1)} aria-label="Página anterior">
                   ‹
                 </button>
@@ -357,7 +356,7 @@ export default function Players() {
                         aria-label={`Página ${n}`}
                         onClick={() => {
                           setPage(n)
-                          document.querySelector('.pcard-grid')?.scrollTo({ top: 0, behavior: 'smooth' })
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
                       >
                         {n}
@@ -371,9 +370,9 @@ export default function Players() {
             )}
           </div>
         ) : (
-        <div className={`mt-4 grid gap-4 md:min-h-0 md:flex-1 md:grid-rows-[minmax(0,1fr)] ${team ? 'md:grid-cols-[15rem_1fr]' : ''}`}>
+        <div className={`mt-4 grid gap-4 ${team ? 'md:grid-cols-[15rem_1fr]' : ''}`}>
           {team && (
-            <aside className="card flex items-center gap-4 p-5 md:flex-col md:items-start md:self-start">
+            <aside className="card flex items-center gap-4 p-5 md:sticky md:top-20 md:flex-col md:items-start md:self-start">
               <TeamLogo key={team} abbr={team} size={96} />
               <div>
                 <p className="font-display text-3xl">{team}</p>
@@ -384,9 +383,9 @@ export default function Players() {
               </div>
             </aside>
           )}
-          <div className="card overflow-auto md:max-h-full md:self-start">
+          <div className="card overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="sticky top-0 z-10 bg-bg">
+            <thead>
               <tr className="border-b border-line">
                 <th className="px-4 py-3">Jogador</th>
                 <th className="px-4 py-3">Pos.</th>
