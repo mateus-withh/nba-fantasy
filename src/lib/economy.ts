@@ -5,6 +5,9 @@ export interface Economy {
   income_cap: number // pontos pagos cheios; o que passa paga menos
   income_over_factor: number // fração do valor por ponto acima do limite (0.5 = metade)
   buy_fee_pct: number // taxa em % sobre toda compra
+  catchup_pct: number // bônus de quem fica atrás: % do valor em Hoops da diferença de pontos
+  catchup_cap: number // teto do bônus por rodada, em Hoops
+  catchup_min_gap: number // diferença mínima de pontos para pagar bônus
 }
 
 export const DEFAULT_ECONOMY: Economy = {
@@ -12,6 +15,9 @@ export const DEFAULT_ECONOMY: Economy = {
   income_cap: 400,
   income_over_factor: 0.5,
   buy_fee_pct: 2,
+  catchup_pct: 25,
+  catchup_cap: 500,
+  catchup_min_gap: 20,
 }
 
 export const feeOf = (amount: number, eco: Economy) => Math.round((amount * eco.buy_fee_pct) / 100)
@@ -21,6 +27,12 @@ export function incomeOf(points: number, eco: Economy) {
   const full = Math.min(p, eco.income_cap)
   const over = Math.max(p - eco.income_cap, 0)
   return Math.round(full * eco.income_per_point + over * eco.income_per_point * eco.income_over_factor)
+}
+
+/** Bônus de reequilíbrio de quem ficou atrás: espelha catchup_for do fase22.sql. */
+export function catchupOf(gap: number, eco: Economy) {
+  if (!(gap > 0) || gap < eco.catchup_min_gap) return 0
+  return Math.min(Math.round((gap * eco.income_per_point * eco.catchup_pct) / 100), eco.catchup_cap)
 }
 
 /** Quem vendeu (venda direta) um jogador há menos de 24h e o compra de volta não paga taxa.

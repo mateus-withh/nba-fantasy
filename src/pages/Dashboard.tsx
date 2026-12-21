@@ -7,7 +7,7 @@ import Shell from '@/components/Shell'
 import Delta from '@/components/Delta'
 import TeamLogo from '@/components/TeamLogo'
 import { hoops } from '@/lib/money'
-import { incomeOf } from '@/lib/economy'
+import { catchupOf, incomeOf } from '@/lib/economy'
 import { teamColor } from '@/lib/teamColors'
 import { Photo } from '@/components/RosterDeck'
 import { splitName } from '@/lib/names'
@@ -167,6 +167,8 @@ export default function Dashboard() {
   add(fall && fallP ? { key: 'queda', label: 'Maior queda', icon: TrendingDown, player: fallP, value: dec(delta(fall), 0), unit: 'Hoops', sub: `${hoops(fall.new_price)} agora` } : null)
 
   const myPartial = partial(me ?? '')
+  const rivalPartial = Math.max(0, ...profiles.filter((p) => p.id !== me).map((p) => partial(p.id)))
+  const myBonus = catchupOf(rivalPartial - myPartial, eco)
   const sum0 = sides.length === 2 ? Math.max(sides[0].total + sides[0].partial + sides[1].total + sides[1].partial, 1) : 1
   const share = sides.length === 2 ? ((sides[0].total + sides[0].partial) / sum0) * 100 : 50
   const dayNo = round
@@ -255,7 +257,8 @@ export default function Dashboard() {
                 <li className="flex items-center gap-3 rounded-lg bg-raised/60 px-3 py-2">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Rendimento estimado</span>
                   <span className="num">
-                    <strong>+{incomeOf(myPartial, eco).toLocaleString('pt-BR')}</strong> Hoops
+                    <strong>+{(incomeOf(myPartial, eco) + myBonus).toLocaleString('pt-BR')}</strong> Hoops
+                    {myBonus > 0 && <span className="ml-1 text-xs text-muted">(com {myBonus.toLocaleString('pt-BR')} de reequilíbrio)</span>}
                   </span>
                 </li>
               )}

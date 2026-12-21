@@ -1311,6 +1311,16 @@
   .rv-deck .deck-last { font-size: 13px; }
   .rv-deck .deck-info { padding-bottom: 9px; }
   .rv-deck .deck-pos { display: none; }
+  .rv-deck .deck-card { aspect-ratio: 3 / 3.55; }
+  .rv-deck .deck-avg i { display: none; }
+  .rv-deck .deck-inj {
+    left: auto;
+    right: 6px;
+    top: 34px;
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+  .rv-deck .deck-last { font-size: 12px; }
 }
 
 @media (min-width: 768px) {

@@ -121,7 +121,7 @@ export interface ValuationSettings {
 export interface TransactionRow {
   id: string
   user_id: string
-  type: 'buy' | 'sell' | 'bid_buy' | 'bid_sell' | 'income' | 'fee'
+  type: 'buy' | 'sell' | 'bid_buy' | 'bid_sell' | 'income' | 'fee' | 'catchup'
   player_id: string | null
   round_id?: string | null
   amount: number

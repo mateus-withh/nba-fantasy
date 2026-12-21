@@ -160,7 +160,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
       </dl>
 
       {/* Painel da vaga selecionada */}
-      <div className="lg:mt-4 lg:grid lg:shrink-0 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4">
+      <div className="lg:mt-4 lg:grid lg:shrink-0 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-4">
       <section
         className="card relative mt-5 overflow-hidden p-5 sm:p-6 lg:mt-0 lg:py-4"
         style={{ '--tc': teamColor(player?.nba_team) } as React.CSSProperties}

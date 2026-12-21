@@ -15,7 +15,7 @@ import { SLOTS, SLOT_LABEL } from '@/lib/slots'
 import type { SlotKey } from '@/types'
 import { hoops } from '@/lib/money'
 import { addDays } from '@/lib/schedule'
-import { incomeOf } from '@/lib/economy'
+import { catchupOf, incomeOf } from '@/lib/economy'
 import { useGames } from '@/store/games'
 
 const pts = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -54,6 +54,7 @@ export default function RoundDetail() {
   }
   const rows = closed ? scores : [...live.values()]
   const scored = profiles.filter((p) => rows.some((s) => s.user_id === p.id))
+  const bestTotal = Math.max(0, ...profiles.map((p) => rows.filter((s) => s.user_id === p.id).reduce((sum, s) => sum + s.fantasy, 0)))
   const sortedStats = [...stats].sort((a, b) => b.fantasy - a.fantasy)
 
   return (
@@ -89,7 +90,7 @@ export default function RoundDetail() {
                       {u.display_name}, {pts(total)} pts
                     </h3>
                     {!closed && (
-                      <p className="mt-0.5 text-xs text-muted">Rendimento estimado ao fechar: {hoops(incomeOf(total, eco))}</p>
+                      <p className="mt-0.5 text-xs text-muted">Rendimento estimado ao fechar: {hoops(incomeOf(total, eco) + catchupOf(bestTotal - total, eco))}</p>
                     )}
                     <ul className="mt-2 border-t border-line">
                       {mine.map((s) => (

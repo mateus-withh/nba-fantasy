@@ -48,6 +48,9 @@ export const useGames = create<GamesState>((set, get) => ({
         income_cap: Number(cfg?.income_cap ?? DEFAULT_ECONOMY.income_cap),
         income_over_factor: Number(cfg?.income_over_factor ?? DEFAULT_ECONOMY.income_over_factor),
         buy_fee_pct: Number(cfg?.buy_fee_pct ?? DEFAULT_ECONOMY.buy_fee_pct),
+        catchup_pct: Number(cfg?.catchup_pct ?? DEFAULT_ECONOMY.catchup_pct),
+        catchup_cap: Number(cfg?.catchup_cap ?? DEFAULT_ECONOMY.catchup_cap),
+        catchup_min_gap: Number(cfg?.catchup_min_gap ?? DEFAULT_ECONOMY.catchup_min_gap),
       },
     })
   },

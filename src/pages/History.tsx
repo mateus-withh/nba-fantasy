@@ -1,6 +1,6 @@
 import PlayerLink from '@/components/PlayerLink'
 import { useEffect, useState } from 'react'
-import { Banknote, Handshake, Receipt, ShoppingCart, TrendingUp } from 'lucide-react'
+import { Banknote, Handshake, Receipt, Scale, ShoppingCart, TrendingUp } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Shell from '@/components/Shell'
 import { hoops } from '@/lib/money'
@@ -17,6 +17,7 @@ const LABEL: Record<TransactionRow['type'], string> = {
   bid_buy: 'Comprou por lance',
   bid_sell: 'Vendeu por lance',
   income: 'Recebeu o rendimento da rodada',
+  catchup: 'Recebeu o bônus de reequilíbrio da rodada',
   fee: 'Pagou a taxa de compra de',
 }
 // Entradas de caixa: venda e rendimento. O resto (compra e taxa) sai do caixa.
@@ -26,6 +27,7 @@ const ICON: Record<TransactionRow['type'], LucideIcon> = {
   bid_buy: Handshake,
   bid_sell: Handshake,
   income: TrendingUp,
+  catchup: Scale,
   fee: Receipt,
 }
 const FILTERS: [string, TransactionRow['type'][] | null][] = [
@@ -33,10 +35,10 @@ const FILTERS: [string, TransactionRow['type'][] | null][] = [
   ['Compras', ['buy', 'bid_buy']],
   ['Vendas', ['sell', 'bid_sell']],
   ['Lances', ['bid_buy', 'bid_sell']],
-  ['Rendimentos', ['income']],
+  ['Rendimentos', ['income', 'catchup']],
   ['Taxas', ['fee']],
 ]
-const isIn = (t: TransactionRow) => t.type === 'sell' || t.type === 'bid_sell' || t.type === 'income'
+const isIn = (t: TransactionRow) => t.type === 'sell' || t.type === 'bid_sell' || t.type === 'income' || t.type === 'catchup'
 
 export default function History() {
   const me = useAuth((s) => s.session?.user.id)
@@ -58,7 +60,7 @@ export default function History() {
     mine.filter((t) => types.includes(t.type)).reduce((a, t) => a + t.amount, 0)
   const bought = sum(['buy', 'bid_buy'])
   const sold = sum(['sell', 'bid_sell'])
-  const earned = sum(['income'])
+  const earned = sum(['income', 'catchup'])
   const fees = sum(['fee'])
   const balance = sold + earned - bought - fees
   const rounds = useRounds((s) => s.rounds)
@@ -123,7 +125,7 @@ export default function History() {
                 <p>
                   <span className={t.user_id === me ? 'font-medium text-accent' : 'font-medium'}>{nameOf(t.user_id)}</span>{' '}
                   {LABEL[t.type].toLowerCase()}{' '}
-                  {t.type === 'income' ? (
+                  {t.type === 'income' || t.type === 'catchup' ? (
                     <span>{rounds.find((r) => r.id === t.round_id)?.number ?? ''}</span>
                   ) : t.player_id ? (
                     <PlayerLink id={t.player_id} name={players.find((p) => p.id === t.player_id)?.name ?? 'um jogador'} />
