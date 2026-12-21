@@ -9,6 +9,7 @@ import TransferPanel from '@/components/TransferPanel'
 import BackLink from '@/components/BackLink'
 import NextGames from '@/components/NextGames'
 import { GameTable, ScoreCards, withOpponents } from '@/components/RecentGames'
+import PlayerShooting from '@/components/PlayerShooting'
 import { teamColor } from '@/lib/teamColors'
 import { feeOf } from '@/lib/economy'
 import { buyConfirm, sellConfirm } from '@/lib/confirmTexts'
@@ -251,7 +252,7 @@ export default function PlayerDetail() {
   const { rounds, load: loadRounds } = useRounds()
   const changes = usePrices((s) => s.changes)
   const bids = useBids((s) => s.bids)
-  const { stats, recent, loadRecent, load: loadStats } = usePlayerStats()
+  const { stats, recent, logs, loadRecent, loadLogs, load: loadStats } = usePlayerStats()
   const calendar = useGames((s) => s.games)
   const eco = useGames((s) => s.eco)
   const [ask, dialog] = useConfirm()
@@ -269,8 +270,9 @@ export default function PlayerDetail() {
     void loadRounds()
     void loadStats(id)
     void loadRecent(id)
+    void loadLogs(id)
     void loadWeights()
-  }, [id, loadPlayers, loadRoster, loadRounds, loadStats, loadRecent, loadWeights])
+  }, [id, loadPlayers, loadRoster, loadRounds, loadStats, loadRecent, loadLogs, loadWeights])
 
   const player = players.find((p) => p.id === id)
   if (!player) {
@@ -325,6 +327,9 @@ export default function PlayerDetail() {
       ]
     : []
   const errorsCost = w ? tot('turnovers') * w.turnovers : 0
+  // Bônus (bola de 3, duplo-duplo, triplo-duplo): o que sobra entre o fantasy real e a conta dos pesos
+  const bonusTotal = w ? played.reduce((a, x) => a + x.s.fantasy, 0) - (parts.reduce((a, p) => a + p.value, 0) - errorsCost) : 0
+  if (bonusTotal > 0.5) parts.push({ label: 'Bônus', value: bonusTotal, color: '#fcd34d' })
 
   const best = played.reduce<Played | null>((b, x) => (!b || x.fpg > b.fpg ? x : b), null)
   const playerChanges = changes.filter((c) => c.player_id === id).map((c) => ({ c, d: c.new_price - c.old_price }))
@@ -502,6 +507,8 @@ export default function PlayerDetail() {
             {negotiate('lg:hidden')}
 
             <GameTable player={player} lines={lines} me={me} names={names} avg={avg} />
+
+            <PlayerShooting logs={logs} />
 
 
             {/* Indicadores com minigráficos */}

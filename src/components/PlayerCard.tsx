@@ -7,6 +7,7 @@ import TeamLogo from '@/components/TeamLogo'
 import { Photo } from '@/components/RosterDeck'
 import { splitName } from '@/lib/names'
 import { hoops } from '@/lib/money'
+import { pct } from '@/lib/shooting'
 import { posLabel, positionsOf } from '@/lib/slots'
 import { teamColor } from '@/lib/teamColors'
 import type { MarketStat } from '@/store/marketStats'
@@ -21,6 +22,10 @@ export interface NextGame {
 
 const dec = (n: number | null | undefined, d = 1) =>
   n == null ? '–' : n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
+const pctTxt = (p: Parameters<typeof pct>[0]) => {
+  const v = pct(p)
+  return v == null ? '–' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%`
+}
 const when = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '')
 const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
@@ -110,6 +115,23 @@ export default function PlayerCard({ player, stat, next, delta, owner, mine, gam
           <div><b>{dec(stat?.avg)}</b><span>FANT</span></div>
         </div>
         <p className="pcard-hint">{stat?.games ? `Médias em ${stat.games} ${stat.games === 1 ? 'jogo' : 'jogos'} no app` : 'Ainda sem jogos no app'}</p>
+
+        {stat?.shots && (
+          <>
+            <div className="pcard-stats">
+              <div><b>{dec(stat.shots.mpg, 0)}</b><span>MIN</span></div>
+              <div><b>{pctTxt(stat.shots.fg)}</b><span>QUADRA</span></div>
+              <div><b>{pctTxt(stat.shots.fg3)}</b><span>3 PTS</span></div>
+              <div>
+                <b>{stat.shots.startsOf ? `${stat.shots.starts}/${stat.shots.startsOf}` : '–'}</b>
+                <span>TITULAR</span>
+              </div>
+            </div>
+            <p className="pcard-hint">
+              Últimos {stat.shots.games} {stat.shots.games === 1 ? 'jogo' : 'jogos'} com minutos e arremessos
+            </p>
+          </>
+        )}
 
         <div className="pcard-last3">
           <p>Últimos jogos</p>

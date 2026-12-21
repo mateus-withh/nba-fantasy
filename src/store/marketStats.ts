@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import { addDays, todayISO } from '@/lib/schedule'
+import { EXTRA_COLS, summarize, toExtras } from '@/lib/shooting'
+import type { ShotSummary } from '@/lib/shooting'
 
 export interface MarketStat {
   games: number
@@ -11,6 +13,8 @@ export interface MarketStat {
   ast: number | null
   /** últimos jogos lançados (mais novo primeiro), com a data */
   last: { date: string; fantasy: number }[]
+  /** minutos e arremessos dos últimos 5 jogos lançados com esses dados (null = sem dado) */
+  shots: ShotSummary | null
 }
 
 interface State {
@@ -85,11 +89,33 @@ export const useMarketStats = create<State>((set) => ({
         reb: x.g ? x.r / x.g : null,
         ast: x.g ? x.a / x.g : null,
         last: [],
+        shots: null,
       })
     }
     for (const l of logs) {
       const cur = out.get(l.player_id)
       if (cur && cur.last.length < 3) cur.last.push({ date: l.game_date, fantasy: Number(l.fantasy) })
+    }
+    // Minutos e arremessos: consulta à parte, para não quebrar o resto antes do SQL da fase 21
+    const ex = await fetchAll<Record<string, unknown>>((a, b) =>
+      supabase
+        .from('game_logs')
+        .select(`player_id,game_date,points,fantasy,${EXTRA_COLS}`)
+        .gte('game_date', addDays(todayISO(), -60))
+        .order('game_date', { ascending: false })
+        .range(a, b),
+    )
+    const per = new Map<string, ReturnType<typeof toExtras>[]>()
+    for (const r of ex) {
+      const g = toExtras(r)
+      if (g.minutes == null && g.fga == null && g.fg3a == null) continue
+      const list = per.get(String(r.player_id)) ?? []
+      if (list.length < 5) list.push(g)
+      per.set(String(r.player_id), list)
+    }
+    for (const [id, list] of per) {
+      const cur = out.get(id)
+      if (cur) cur.shots = summarize(list)
     }
     set({ byPlayer: out, loaded: true })
   },
