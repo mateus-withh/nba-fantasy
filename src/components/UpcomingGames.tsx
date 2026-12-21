@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import TeamLogo from '@/components/TeamLogo'
 import { zonedTime } from '@/lib/market'
 import { addDays, todayISO } from '@/lib/schedule'
@@ -58,7 +59,7 @@ export default function UpcomingGames() {
               {d === today && <span className="rounded-full bg-fg px-2 py-0.5 text-[10px] text-bg">HOJE</span>}
               {d === addDays(today, 1) && <span className="rounded-full bg-raised px-2 py-0.5 text-[10px]">AMANHÃ</span>}
             </h3>
-            <ul className="mt-2 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-2 grid gap-3 sm:grid-cols-2">
               {rows
                 .filter((r) => r.g.game_date === d)
                 .map(({ g, at }) => (
@@ -91,17 +92,18 @@ function GameCard({ g, at, done }: { g: Game; at: Date | null; done: boolean }) 
         background: `linear-gradient(90deg, ${teamColor(g.home)} 0%, rgb(8 14 70 / 0.92) 30%, rgb(8 14 70 / 0.92) 70%, ${teamColor(g.away)} 100%)`,
       }}
     >
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4">
+      <Link to={`/jogos/${g.id}`} aria-label={`Abrir o jogo ${g.home} contra ${g.away}`} className="block hover:bg-white/5">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-5">
         <span className="flex items-center gap-2">
-          <TeamLogo abbr={g.home} size={34} />
-          <b className="font-display text-2xl leading-none">{g.home}</b>
+          <TeamLogo abbr={g.home} size={64} />
+          <b className="font-display text-3xl leading-none">{g.home}</b>
         </span>
         <span className="text-center">
           <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-accent">vs</span>
         </span>
         <span className="flex items-center justify-end gap-2">
-          <b className="font-display text-2xl leading-none">{g.away}</b>
-          <TeamLogo abbr={g.away} size={34} />
+          <b className="font-display text-3xl leading-none">{g.away}</b>
+          <TeamLogo abbr={g.away} size={64} />
         </span>
       </div>
       <p className="border-t border-white/10 bg-black/25 px-4 py-1.5 text-center text-sm font-semibold">
@@ -109,6 +111,7 @@ function GameCard({ g, at, done }: { g: Game; at: Date | null; done: boolean }) 
         {time ?? 'Horário a definir'}
         {nextDay && <span className="ml-1 text-xs font-normal text-muted">(dia {nextDay})</span>}
       </p>
+      </Link>
     </li>
   )
 }

@@ -14,6 +14,7 @@ import History from '@/pages/History'
 import Profile from '@/pages/Profile'
 import Admin from '@/pages/Admin'
 import PlayerDetail from '@/pages/PlayerDetail'
+import GameDetail from '@/pages/GameDetail'
 import RealtimeSync from '@/components/RealtimeSync'
 import ErrorBoundary from '@/components/ErrorBoundary'
 
@@ -121,6 +122,14 @@ export default function App() {
           element={
             <Protected>
               <PlayerDetail />
+            </Protected>
+          }
+        />
+        <Route
+          path="/jogos/:id"
+          element={
+            <Protected>
+              <GameDetail />
             </Protected>
           }
         />

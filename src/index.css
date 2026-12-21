@@ -1256,3 +1256,22 @@
 
 /* Conteúdo ao lado do menu lateral nunca estica a página */
 .dash { min-width: 0; }
+
+/* Foto do jogador na página do jogo (box score) */
+.game-photo {
+  display: block;
+  height: 100%;
+}
+.game-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.game-photo .deck-initials {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  font-size: 42px;
+  opacity: 0.6;
+}
