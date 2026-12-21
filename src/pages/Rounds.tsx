@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import Shell from '@/components/Shell'
 import ScoringSettings from '@/components/ScoringSettings'
+import UpcomingGames from '@/components/UpcomingGames'
 import { addDays } from '@/lib/schedule'
 import { useAuth } from '@/store/auth'
 import { useRoster } from '@/store/roster'
@@ -40,6 +41,8 @@ export default function Rounds() {
             <ShieldCheck size={18} aria-hidden /> Criar rodada, importar jogos e outras ferramentas ficam no Painel do administrador →
           </Link>
         )}
+
+        <UpcomingGames />
 
         <ScoringSettings />
 

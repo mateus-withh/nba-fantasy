@@ -13,7 +13,7 @@ export interface MarketState {
 }
 
 /** Converte data e hora "de parede" de um fuso em um instante real */
-function zonedTime(date: string, time: string, tz: string): Date {
+export function zonedTime(date: string, time: string, tz: string): Date {
   const [y, mo, d] = date.split('-').map(Number)
   const [h, m] = time.split(':').map(Number)
   const guess = Date.UTC(y, mo - 1, d, h, m)
