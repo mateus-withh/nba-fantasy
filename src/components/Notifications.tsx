@@ -166,7 +166,7 @@ export default function Notifications() {
                       {i.body && <span className="block whitespace-pre-line text-sm text-muted">{i.body}</span>}
                       {i.url && (
                         <a href={i.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-xs font-semibold text-accent underline underline-offset-2">
-                          Ler na {i.source ?? 'fonte'} (original em inglês)
+                          Ler na {i.source ?? 'fonte'}
                         </a>
                       )}
                     </span>

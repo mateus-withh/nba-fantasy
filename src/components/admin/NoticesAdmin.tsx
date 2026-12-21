@@ -100,7 +100,7 @@ export default function NoticesAdmin() {
         <Newspaper size={18} aria-hidden className="text-accent" />
         <span className="min-w-0 flex-1 text-sm">
           <b>Notícias da liga</b>
-          <span className="block text-muted">Manchetes da ESPN, CBS Sports e Yahoo Sports entram sozinhas no sininho (com o link). Aqui você busca na hora.</span>
+          <span className="block text-muted">Manchetes da ESPN Brasil entram sozinhas no sininho (com o link). Aqui você busca na hora.</span>
         </span>
         <button type="button" className="btn-ghost btn-sm" disabled={fetching} onClick={() => void fetchNews()}>
           {fetching ? 'Buscando…' : 'Buscar agora'}
