@@ -68,7 +68,7 @@ export default function History() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-4xl px-5 py-8">
+      <main className="fit mx-auto max-w-4xl px-5 py-8">
         <h1 className="font-display text-4xl">Histórico</h1>
         <p className="mt-1 text-sm text-muted">Compras, vendas, taxas e rendimentos das rodadas dos dois jogadores.</p>
 
@@ -110,7 +110,7 @@ export default function History() {
           </button>
         </div>
 
-        <ul className="card mt-4 divide-y divide-line">
+        <ul className="card fit-scroll mt-4 divide-y divide-line">
           {list.map((t) => (
             <li key={t.id} className="flex items-center gap-4 px-4 py-3 text-sm">
               <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-fg/10">

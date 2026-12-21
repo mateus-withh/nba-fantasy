@@ -1256,3 +1256,83 @@
 
 /* Conteúdo ao lado do menu lateral nunca estica a página */
 .dash { min-width: 0; }
+
+/* Telas encaixadas no computador: a página não rola, só a lista dentro do card */
+@media (min-width: 768px) {
+  .fit {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+  .fit-scroll,
+  .fit-fill {
+    position: relative;
+  }
+  .fit-scroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .fit-fill {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .fit .hl-card {
+    flex-basis: 11.5rem;
+  }
+  .fit .hl-value {
+    font-size: 32px;
+  }
+}
+
+/* Elenco no computador: carta grande + cartinhas lado a lado, tabela rola embaixo */
+@media (min-width: 1024px) {
+  .rv-insights {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+  }
+  .rv-deck .deck-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rv-deck .deck-slot { font-size: 11px; padding: 2px 6px; }
+  .rv-deck .deck-avg b { font-size: 20px; }
+  .rv-deck .deck-avg i { font-size: 7px; }
+  .rv-deck .deck-first { font-size: 10.5px; }
+  .rv-deck .deck-last { font-size: 13px; }
+  .rv-deck .deck-info { padding-bottom: 9px; }
+  .rv-deck .deck-pos { display: none; }
+}
+
+@media (min-width: 768px) {
+  .fit .hl-card {
+    aspect-ratio: 3 / 3.7;
+  }
+  .fit .inj-alert {
+    padding: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .fit .inj-alert ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .fit .hl-card {
+    aspect-ratio: 3 / 3.4;
+  }
+  .fit .deck-sm .deck-card {
+    aspect-ratio: 3 / 3.5;
+  }
+}

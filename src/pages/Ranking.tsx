@@ -50,7 +50,7 @@ export default function Ranking() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-5xl px-5 py-8">
+      <main className="fit mx-auto max-w-5xl px-5 py-8">
         <h1 className="font-display text-4xl">Ranking</h1>
         <p className="mt-1 text-sm text-muted">
           Pontos fantasy acumulados em {closed.length} {closed.length === 1 ? 'rodada fechada' : 'rodadas fechadas'}.
@@ -98,8 +98,8 @@ export default function Ranking() {
               ))}
             </div>
 
-            <h2 className="font-display mt-10 text-2xl">Rodada a rodada</h2>
-            <div className="card mt-3 overflow-x-auto">
+            <h2 className="font-display mt-8 text-2xl">Rodada a rodada</h2>
+            <div className="card fit-scroll mt-3 overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-line">

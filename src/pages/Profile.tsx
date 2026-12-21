@@ -90,7 +90,7 @@ export default function Profile() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <main className="fit mx-auto max-w-6xl px-5 py-8">
         <h1 className="font-display text-4xl">Perfil</h1>
         <p className="mt-1 text-sm text-muted">
           Quando um jogador seu é destaque do dia ou da rodada, a carta vem para a sua coleção na hora em que o jogo é importado.
@@ -146,6 +146,7 @@ export default function Profile() {
           </p>
         )}
 
+        <div className="fit-scroll">
         {groups.map(({ round, list }) => (
           <section key={round?.id ?? 'x'} className="mt-8">
             <h2 className="font-display text-2xl">{round ? `Rodada ${round.number}` : 'Rodada'}</h2>
@@ -156,6 +157,7 @@ export default function Profile() {
             </div>
           </section>
         ))}
+        </div>
       </main>
     </Shell>
   )

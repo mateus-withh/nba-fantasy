@@ -132,7 +132,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
   }).sort((a, b) => (a.inj.status === b.inj.status ? 0 : a.inj.status === 'out' ? -1 : 1))
 
   return (
-    <section>
+    <section className="lg:flex lg:h-full lg:min-h-0 lg:flex-col">
       {hurt.length > 0 && (
         <div role="status" className={`inj-alert mb-4 ${hurt.some((h) => h.inj.status === 'out') ? 'is-out' : 'is-doubtful'}`}>
           <strong>
@@ -150,7 +150,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
           </ul>
         </div>
       )}
-      <dl className="card grid grid-cols-2 gap-x-6 gap-y-4 p-5 sm:grid-cols-4">
+      <dl className="card grid grid-cols-2 gap-x-6 gap-y-4 p-5 sm:grid-cols-4 lg:shrink-0 lg:py-3">
         {figures.map(([label, value]) => (
           <div key={label}>
             <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</dt>
@@ -160,8 +160,9 @@ export default function RosterView({ userId, editable, onError }: Props) {
       </dl>
 
       {/* Painel da vaga selecionada */}
+      <div className="lg:mt-4 lg:grid lg:shrink-0 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-4">
       <section
-        className="card relative mt-5 overflow-hidden p-5 sm:p-6"
+        className="card relative mt-5 overflow-hidden p-5 sm:p-6 lg:mt-0 lg:py-4"
         style={{ '--tc': teamColor(player?.nba_team) } as React.CSSProperties}
         aria-live="polite"
       >
@@ -199,7 +200,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
               ]
               return (
                 <>
-                  <h2 className="font-display mt-2 text-4xl sm:text-5xl">
+                  <h2 className="font-display mt-2 text-4xl sm:text-5xl lg:text-4xl">
                     {first && <span className="block text-base font-medium text-muted sm:text-lg">{first}</span>}
                     {last}
                   </h2>
@@ -228,7 +229,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
                       <Delta value={deltas.get(player.id)} />
                     </span>
                   </p>
-                  <dl className="mt-5 grid max-w-xl grid-cols-3 gap-3">
+                  <dl className="mt-5 grid max-w-xl grid-cols-3 gap-3 lg:mt-3">
                     {tiles.map(([label, value]) => (
                       <div key={label} className="rounded-xl border border-line bg-fg/10 px-4 py-3">
                         <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</dt>
@@ -236,7 +237,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
                       </div>
                     ))}
                   </dl>
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <div className="mt-5 lg:mt-3 flex flex-wrap items-center gap-2">
                     <Link to={`/jogadores/${player.id}`} className="btn btn-sm">
                       Ver página
                     </Link>
@@ -262,7 +263,7 @@ export default function RosterView({ userId, editable, onError }: Props) {
         </div>
       </section>
 
-      <div className="mt-6">
+      <div className="mt-6 lg:mt-0 rv-deck">
         <RosterDeck
           byslot={byslot}
           avgs={avgs}
@@ -280,8 +281,12 @@ export default function RosterView({ userId, editable, onError }: Props) {
         )}
       </div>
 
+      </div>
+
       {dialog}
-      <RosterInsights insights={insights} deltas={deltas} round={round} hasCalendar={games.length > 0} />
+      <div className="rv-insights lg:mt-4 lg:min-h-0">
+        <RosterInsights insights={insights} deltas={deltas} round={round} hasCalendar={games.length > 0} />
+      </div>
     </section>
   )
 }

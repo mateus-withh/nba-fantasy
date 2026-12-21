@@ -26,7 +26,7 @@ export default function Rounds() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-4xl px-5 py-8">
+      <main className="fit mx-auto max-w-4xl px-5 py-8">
         <h1 className="font-display text-4xl">Rodadas</h1>
 
         <p className="mt-2 text-sm text-muted">
@@ -43,7 +43,7 @@ export default function Rounds() {
 
         <ScoringSettings />
 
-        <ul className="mt-8 space-y-3">
+        <ul className="fit-scroll mt-6 space-y-3">
           {rounds.map((r) => {
             const pts = profiles.map((p) => ({
               name: p.display_name,

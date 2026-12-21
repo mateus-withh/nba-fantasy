@@ -39,6 +39,7 @@ export default function Admin() {
   const active = TABS.find((t) => t.id === tab)!
 
   useEffect(() => {
+    document.querySelector('[data-fit-wrap]')?.scrollTo({ top: 0 })
     window.scrollTo({ top: 0 })
   }, [tab])
 
@@ -47,8 +48,8 @@ export default function Admin() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-5xl px-5 py-8">
-        <div className="admin-banner">
+      <main className="fit mx-auto max-w-5xl px-5 py-8">
+        <div className="admin-banner shrink-0">
           <ShieldCheck size={26} aria-hidden />
           <div>
             <h1 className="font-display text-3xl">Painel do administrador</h1>
@@ -71,7 +72,7 @@ export default function Admin() {
         </nav>
         <p className="mt-3 text-sm text-muted">{active.hint}</p>
 
-        <div className="mt-5 space-y-6">
+        <div className="fit-scroll mt-5 space-y-6">
           {tab === 'rodadas' && (
             <>
               <Block title="Nova rodada">

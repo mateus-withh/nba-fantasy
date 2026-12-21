@@ -27,15 +27,17 @@ export default function Roster() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-7xl px-5 py-8">
+      <main className="fit mx-auto max-w-7xl px-5 py-8">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
         <h1 className="font-display text-4xl">Elenco</h1>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           {tabs.map((t) => (
             <button key={t.id} className="chip" aria-pressed={target === t.id} onClick={() => setViewing(t.id)}>
               {t.label}
             </button>
           ))}
+        </div>
         </div>
 
         {(error || actionError) && (
@@ -44,7 +46,7 @@ export default function Roster() {
           </p>
         )}
 
-        <div className="mt-6">
+        <div className="mt-4 md:min-h-0 md:flex-1">
           <RosterView key={target} userId={target} editable={target === me} onError={setActionError} />
         </div>
       </main>

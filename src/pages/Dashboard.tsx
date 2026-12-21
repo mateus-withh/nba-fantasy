@@ -44,7 +44,7 @@ function Side({
     <div className={right ? 'text-right' : ''}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{you ? 'Você' : 'Rival'}</p>
       <p className="text-lg font-bold sm:text-2xl">{name}</p>
-      <p className="font-display num mt-1 text-[1.7rem] min-[420px]:text-4xl sm:text-7xl">{dec(total)}</p>
+      <p className="font-display num mt-1 text-[1.7rem] min-[420px]:text-4xl md:text-4xl">{dec(total)}</p>
       <p className="mt-1 text-xs text-muted sm:text-sm">
         Parcial <span className="num font-semibold text-fg">+{dec(partial)}</span> · Patrimônio{' '}
         <span className="num font-semibold text-fg">{wealth.toLocaleString('pt-BR')}</span>
@@ -183,7 +183,7 @@ export default function Dashboard() {
 
   return (
     <Shell>
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <main className="fit mx-auto max-w-7xl px-5 py-8">
         {!profile && (
           <p role="alert" className="mb-4">
             Sua conta ainda não tem perfil. Rode o arquivo supabase/schema.sql no SQL Editor e entre de novo.
@@ -191,7 +191,7 @@ export default function Dashboard() {
         )}
 
         {/* Faixa da rodada */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
           {round ? (
             <>
               <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
@@ -215,14 +215,14 @@ export default function Dashboard() {
         </div>
 
         {/* Placar */}
-        <section aria-label="Placar" className="card mt-4 px-4 py-6 sm:px-7 sm:py-7">
+        <section aria-label="Placar" className="card mt-3 shrink-0 px-4 py-6 sm:px-7 sm:py-7 md:py-4">
           <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3">
             {sides[0] ? (
               <Side name={sides[0].p.display_name} you={sides[0].p.id === me} total={sides[0].total} partial={sides[0].partial} wealth={sides[0].wealth} />
             ) : (
               <div />
             )}
-            <span aria-hidden className="font-display pb-10 text-3xl text-muted">
+            <span aria-hidden className="font-display pb-10 text-3xl text-muted md:pb-4">
               x
             </span>
             {sides[1] ? (
@@ -233,11 +233,11 @@ export default function Dashboard() {
           </div>
           {sides.length === 2 && (
             <>
-              <div className="mt-5 flex h-2.5 overflow-hidden rounded-full bg-fg/10" aria-hidden>
+              <div className="mt-5 flex h-2.5 overflow-hidden rounded-full bg-fg/10 md:mt-3" aria-hidden>
                 <i className="block h-full bg-fg" style={{ width: `${share}%` }} />
                 <i className="block h-full bg-accent/50" style={{ width: `${100 - share}%` }} />
               </div>
-              <p className="mt-3 text-center text-sm">
+              <p className="mt-3 text-center text-sm md:mt-2">
                 {leader ? (
                   <>
                     <strong>{leader.p.id === me ? 'Você lidera' : `${leader.p.display_name} lidera`}</strong> por{' '}
@@ -250,7 +250,7 @@ export default function Dashboard() {
             </>
           )}
           {(closed.length > 0 || round) && sides.length === 2 && (
-            <ul className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4 text-sm">
+            <ul className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4 text-sm md:mt-2 md:border-0 md:pt-0">
               {round && (
                 <li className="flex items-center gap-3 rounded-lg bg-raised/60 px-3 py-2">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Rendimento estimado</span>
@@ -280,12 +280,12 @@ export default function Dashboard() {
           )}
         </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0">
+        <div className="mt-4 grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[minmax(0,1fr)]">
+          <div className="relative min-w-0 lg:overflow-y-auto lg:pr-1">
             <Highlights items={highlights} />
 
             {/* Meu elenco */}
-            <section className="mt-8">
+            <section className="mt-4">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="font-display text-2xl">Seu elenco</h2>
                 <Link to="/elenco" className="link text-xs font-semibold uppercase tracking-[0.14em]">
@@ -335,7 +335,7 @@ export default function Dashboard() {
             </section>
           </div>
 
-          <aside className="space-y-4">
+          <aside className="relative space-y-3 lg:overflow-y-auto lg:pr-1 lg:[&_.card]:p-4 lg:[&_li]:py-1.5">
             <section className="card p-5">
               <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Hoje no seu elenco</h2>
               {todays.length === 0 ? (

@@ -45,11 +45,11 @@ export default function Highlights({ items }: { items: Highlight[] }) {
   if (items.length === 0) return null
 
   return (
-    <section aria-label="Destaques da rodada" className="mt-8">
+    <section aria-label="Destaques da rodada" className="mt-2">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl">Destaques da rodada</h2>
-          <p className="mt-1 text-xs text-muted">Quem mais se destacou até agora. Jogador livre dá para comprar.</p>
+          <p className="mt-1 text-xs text-muted md:hidden">Quem mais se destacou até agora. Jogador livre dá para comprar.</p>
         </div>
         <div className="flex gap-2">
           <button className="btn-ghost btn-sm" aria-label="Destaque anterior" onClick={() => step(-1)}>
@@ -62,7 +62,7 @@ export default function Highlights({ items }: { items: Highlight[] }) {
       </div>
       <div
         ref={box}
-        className="hl-track mt-4"
+        className="hl-track mt-4 md:mt-1"
         onMouseEnter={() => (paused.current = true)}
         onMouseLeave={() => (paused.current = false)}
         onFocus={() => (paused.current = true)}
