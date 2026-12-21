@@ -14,6 +14,7 @@ import { useTeams } from '@/store/teams'
 import { useInjuries } from '@/store/injuries'
 import { useGames, useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
+import DayRecap from '@/components/DayRecap'
 
 const link =
   'whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.14em] text-fg/90 underline-offset-[5px] hover:text-fg hover:underline aria-[current=page]:text-fg aria-[current=page]:underline'
@@ -67,6 +68,7 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      <DayRecap />
       <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
           <LogoMark />
