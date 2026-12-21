@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
+import { useNotices } from '@/store/notices'
+import type { NoticeKind } from '@/store/notices'
+
+const KINDS: { id: NoticeKind; label: string }[] = [
+  { id: 'aviso', label: 'Aviso' },
+  { id: 'atualizacao', label: 'Atualização do app' },
+  { id: 'noticia', label: 'Notícia da liga' },
+]
+
+export default function NoticesAdmin() {
+  const { notices, load, add, remove } = useNotices()
+  const [kind, setKind] = useState<NoticeKind>('aviso')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!title.trim()) return
+    setBusy(true)
+    const err = await add({ kind, title, body })
+    setBusy(false)
+    if (err) {
+      setMsg(`Não deu certo: ${err}. Se a tabela de avisos não existe, rode o supabase/fase23.sql.`)
+      return
+    }
+    setTitle('')
+    setBody('')
+    setMsg('Aviso enviado. Todos veem no sininho.')
+  }
+
+  return (
+    <section className="card p-5">
+      <h2 className="font-display text-2xl">Avisos no sininho</h2>
+      <form onSubmit={(e) => void send(e)} className="mt-4 grid gap-3">
+        <label className="grid gap-1 text-sm">
+          <span className="text-muted">Tipo</span>
+          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as NoticeKind)}>
+            {KINDS.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm">
+          <span className="text-muted">Título</span>
+          <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required />
+        </label>
+        <label className="grid gap-1 text-sm">
+          <span className="text-muted">Texto (opcional)</span>
+          <textarea className="input" rows={3} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn" disabled={busy || !title.trim()}>
+            Enviar aviso
+          </button>
+          {msg && <span role="status" className="text-sm text-muted">{msg}</span>}
+        </div>
+      </form>
+
+      <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Já enviados</h3>
+      {notices.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Nenhum aviso ainda.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {notices.map((n) => (
+            <li key={n.id} className="flex items-start gap-3 py-3">
+              <span className="min-w-0 flex-1 text-sm">
+                <b className="block">{n.title}</b>
+                <span className="text-xs text-muted">
+                  {KINDS.find((k) => k.id === n.kind)?.label} · {new Date(n.created_at).toLocaleDateString('pt-BR')}
+                </span>
+                {n.body && <span className="mt-1 block whitespace-pre-line text-muted">{n.body}</span>}
+              </span>
+              <button
+                type="button"
+                aria-label={`Apagar o aviso ${n.title}`}
+                className="link !no-underline"
+                onClick={() => {
+                  if (window.confirm('Apagar este aviso para todos?')) void remove(n.id)
+                }}
+              >
+                <Trash2 size={16} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

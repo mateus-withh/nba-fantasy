@@ -86,32 +86,44 @@ function GameCard({ g, at, done }: { g: Game; at: Date | null; done: boolean }) 
   const live = !!at && !done && at.getTime() <= Date.now()
 
   return (
-    <li
-      className={`dark-scope relative overflow-hidden rounded-2xl border border-line ${done ? 'opacity-60' : ''}`}
-      style={{
-        background: `linear-gradient(90deg, ${teamColor(g.home)} 0%, rgb(8 14 70 / 0.92) 30%, rgb(8 14 70 / 0.92) 70%, ${teamColor(g.away)} 100%)`,
-      }}
-    >
-      <Link to={`/jogos/${g.id}`} aria-label={`Abrir o jogo ${g.home} contra ${g.away}`} className="block hover:bg-white/5">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-5">
-        <span className="flex items-center gap-2">
-          <TeamLogo abbr={g.home} size={64} />
-          <b className="font-display text-3xl leading-none">{g.home}</b>
-        </span>
-        <span className="text-center">
-          <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-accent">vs</span>
-        </span>
-        <span className="flex items-center justify-end gap-2">
-          <b className="font-display text-3xl leading-none">{g.away}</b>
-          <TeamLogo abbr={g.away} size={64} />
-        </span>
-      </div>
-      <p className="border-t border-white/10 bg-black/25 px-4 py-1.5 text-center text-sm font-semibold">
-        {live ? <span className="text-up">Em andamento · </span> : done ? <span className="text-muted">Encerrado · </span> : null}
-        {time ?? 'Horário a definir'}
-        {nextDay && <span className="ml-1 text-xs font-normal text-muted">(dia {nextDay})</span>}
-      </p>
+    <li className={`card relative overflow-hidden ${done ? 'opacity-60' : ''}`}>
+      <span aria-hidden className="absolute inset-x-0 top-0 flex h-[5px]">
+        <i className="flex-1" style={{ background: teamColor(g.home) }} />
+        <i className="flex-1" style={{ background: teamColor(g.away) }} />
+      </span>
+      <Link
+        to={`/jogos/${g.id}`}
+        aria-label={`Abrir o jogo ${g.home} contra ${g.away}`}
+        className="block px-5 pb-4 pt-6 hover:bg-fg/[0.03]"
+      >
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <span className="flex flex-col items-center gap-2">
+            <Ring abbr={g.home} />
+            <b className="font-display text-3xl leading-none">{g.home}</b>
+          </span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">vs</span>
+          <span className="flex flex-col items-center gap-2">
+            <Ring abbr={g.away} />
+            <b className="font-display text-3xl leading-none">{g.away}</b>
+          </span>
+        </div>
+        <p className="mt-4 rounded-full bg-raised px-4 py-1.5 text-center text-sm font-semibold">
+          {live ? <span className="text-up">Em andamento · </span> : done ? <span className="text-muted">Encerrado · </span> : null}
+          {time ?? 'Horário a definir'}
+          {nextDay && <span className="ml-1 text-xs font-normal text-muted">(dia {nextDay})</span>}
+        </p>
       </Link>
     </li>
+  )
+}
+
+function Ring({ abbr }: { abbr: string }) {
+  return (
+    <span
+      className="grid h-[76px] w-[76px] place-items-center rounded-full border-[3px] bg-raised"
+      style={{ borderColor: teamColor(abbr) }}
+    >
+      <TeamLogo abbr={abbr} size={52} />
+    </span>
   )
 }

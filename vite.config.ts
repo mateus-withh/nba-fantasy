@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
+  // Identifica cada versão publicada, para avisar "o app foi atualizado"
+  define: { __BUILD_ID__: JSON.stringify(String(Date.now())) },
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Em desenvolvimento, imita os rewrites do vercel.json para fotos e logos

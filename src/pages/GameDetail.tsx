@@ -42,12 +42,14 @@ function TeamRow({
   lines,
   ownerOf,
   played,
+  sum,
 }: {
   team: string
   players: Player[]
   lines: Map<string, Line>
   ownerOf: (id: string) => string
   played: boolean
+  sum?: number
 }) {
   const box = useRef<HTMLUListElement>(null)
   const [edge, setEdge] = useState({ left: false, right: false })
@@ -67,17 +69,26 @@ function TeamRow({
   const name = teamInfo(team)?.name ?? team
 
   return (
-    <section
-      aria-label={`Jogadores do ${name}`}
-      className="dark-scope relative overflow-hidden rounded-2xl border border-line"
-      style={{ background: `linear-gradient(100deg, ${teamColor(team)} 0%, rgb(8 14 70 / 0.94) 38%)` }}
-    >
-      <div className="flex items-center gap-3 px-4 pt-3">
-        <TeamLogo abbr={team} size={36} />
-        <h2 className="font-display text-xl leading-none">{name}</h2>
-        <span className="ml-auto text-xs text-muted">
-          {players.length} {players.length === 1 ? 'jogador' : 'jogadores'}
+    <section aria-label={`Jogadores do ${name}`} className="card relative overflow-hidden">
+      <span aria-hidden className="block h-[5px]" style={{ background: teamColor(team) }} />
+      <div className="flex flex-wrap items-center gap-3 px-4 pt-4">
+        <span
+          className="grid h-12 w-12 place-items-center rounded-full border-[3px] bg-raised"
+          style={{ borderColor: teamColor(team) }}
+        >
+          <TeamLogo abbr={team} size={32} />
         </span>
+        <div className="leading-tight">
+          <h2 className="font-display text-xl">{name}</h2>
+          <span className="text-xs text-muted">
+            {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} do app
+          </span>
+        </div>
+        {sum != null && (
+          <span className="ml-auto rounded-full bg-accent/15 px-3 py-1 text-xs font-semibold text-accent">
+            Fantasy do time <b className="num ml-1 text-sm">{dec(sum)}</b>
+          </span>
+        )}
       </div>
 
       {players.length === 0 ? (
@@ -99,9 +110,12 @@ function TeamRow({
                 <li key={p.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[18.6%]">
                   <Link
                     to={`/jogadores/${p.id}`}
-                    className="block overflow-hidden rounded-xl border border-white/15 bg-black/35 text-center hover:border-white/40"
+                    className="block overflow-hidden rounded-2xl border border-line bg-raised/60 text-center hover:border-accent"
                   >
-                    <span className="block h-28 overflow-hidden bg-gradient-to-b from-white/10 to-transparent">
+                    <span
+                      className="mx-auto mt-3 block h-20 w-20 overflow-hidden rounded-full border-[3px] bg-surface"
+                      style={{ borderColor: teamColor(team) }}
+                    >
                       <span className="game-photo">
                         <Photo player={p} />
                       </span>
@@ -111,8 +125,8 @@ function TeamRow({
                       <span className="block truncate text-sm font-extrabold uppercase">{last}</span>
                     </span>
                     {l ? (
-                      <span className="block border-t border-white/10 bg-black/30 px-2 py-2">
-                        <b className="num block text-xl leading-none">{dec(l.fantasy)}</b>
+                      <span className="mt-2 block border-t border-line px-2 py-2">
+                        <b className="num block text-2xl leading-none text-accent">{dec(l.fantasy)}</b>
                         <span className="num mt-1 block text-[11px] text-muted">
                           {l.points} pts · {l.rebounds} reb · {l.assists} ast
                         </span>
@@ -128,14 +142,14 @@ function TeamRow({
                         )}
                       </span>
                     ) : (
-                      <span className="block border-t border-white/10 bg-black/30 px-2 py-2">
+                      <span className="mt-2 block border-t border-line px-2 py-2">
                         <b className="num block text-base leading-none">{hoops(p.price)}</b>
                         <span className="mt-1 block text-[11px] text-muted">Sem estatísticas ainda</span>
                       </span>
                     )}
                     <span
                       className={`block px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
-                        owner === 'Livre' ? 'text-up' : owner === 'Você' ? 'bg-white text-[#0b1356]' : 'text-muted'
+                        owner === 'Livre' ? 'text-up' : owner === 'Você' ? 'bg-accent text-accent-ink' : 'text-muted'
                       }`}
                     >
                       {owner}
@@ -150,7 +164,7 @@ function TeamRow({
               type="button"
               aria-label="Ver jogadores anteriores"
               onClick={() => go(-1)}
-              className="absolute left-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/70 hover:bg-black"
+              className="absolute left-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-fg shadow hover:bg-raised"
             >
               <ChevronLeft size={20} aria-hidden />
             </button>
@@ -160,7 +174,7 @@ function TeamRow({
               type="button"
               aria-label="Ver mais jogadores"
               onClick={() => go(1)}
-              className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/70 hover:bg-black"
+              className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-fg shadow hover:bg-raised"
             >
               <ChevronRight size={20} aria-hidden />
             </button>
@@ -284,22 +298,33 @@ export default function GameDetail() {
       <main className="mx-auto max-w-6xl px-5 py-8">
         <BackLink fallback="/rodadas" label="Rodadas" />
 
-        <header className="card mt-3 overflow-hidden p-0">
-          <div
-            className="dark-scope grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 py-5"
-            style={{ background: `linear-gradient(90deg, ${teamColor(game.home)} 0%, rgb(8 14 70 / 0.92) 32%, rgb(8 14 70 / 0.92) 68%, ${teamColor(game.away)} 100%)` }}
-          >
-            <span className="flex items-center gap-3">
-              <TeamLogo abbr={game.home} size={56} />
+        <header className="card relative mt-3 overflow-hidden">
+          <span aria-hidden className="absolute inset-x-0 top-0 flex h-[6px]">
+            <i className="flex-1" style={{ background: teamColor(game.home) }} />
+            <i className="flex-1" style={{ background: teamColor(game.away) }} />
+          </span>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-5 pb-4 pt-8">
+            <span className="flex flex-col items-center gap-2">
+              <span
+                className="grid h-24 w-24 place-items-center rounded-full border-4 bg-raised"
+                style={{ borderColor: teamColor(game.home) }}
+              >
+                <TeamLogo abbr={game.home} size={64} />
+              </span>
               <b className="font-display text-4xl leading-none">{game.home}</b>
             </span>
-            <span className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-accent">vs</span>
-            <span className="flex items-center justify-end gap-3">
+            <span className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-muted">vs</span>
+            <span className="flex flex-col items-center gap-2">
+              <span
+                className="grid h-24 w-24 place-items-center rounded-full border-4 bg-raised"
+                style={{ borderColor: teamColor(game.away) }}
+              >
+                <TeamLogo abbr={game.away} size={64} />
+              </span>
               <b className="font-display text-4xl leading-none">{game.away}</b>
-              <TeamLogo abbr={game.away} size={56} />
             </span>
           </div>
-          <p className="border-t border-line bg-fg/5 px-5 py-2 text-center text-sm font-semibold capitalize">
+          <p className="mx-5 mb-5 rounded-full bg-raised px-5 py-2 text-center text-sm font-semibold capitalize">
             {when}
             {at ? <span className="ml-2 text-xs font-normal normal-case text-muted">horário de Brasília</span> : ' · horário a definir'}
           </p>
@@ -318,12 +343,7 @@ export default function GameDetail() {
           <div className="mt-4 space-y-4">
             {[game.home, game.away].map((t) => (
               <div key={t}>
-                <TeamRow team={t} players={rowFor(t)} lines={lines} ownerOf={ownerOf} played={played} />
-                {played && (
-                  <p className="mt-1 text-right text-xs text-muted">
-                    Fantasy somado dos jogadores do app: <b className="num text-fg">{dec(total(t))}</b>
-                  </p>
-                )}
+                <TeamRow team={t} players={rowFor(t)} lines={lines} ownerOf={ownerOf} played={played} sum={played ? total(t) : undefined} />
               </div>
             ))}
           </div>

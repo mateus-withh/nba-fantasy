@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { CalendarDays, DatabaseBackup, ShieldCheck, Store, Trophy, Users } from 'lucide-react'
+import { CalendarDays, DatabaseBackup, Megaphone, ShieldCheck, Store, Trophy, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Shell from '@/components/Shell'
 import NewRound from '@/components/admin/NewRound'
@@ -13,6 +13,7 @@ import ValuationSettings from '@/components/ValuationSettings'
 import ScoringSettings from '@/components/ScoringSettings'
 import ScheduleImport from '@/components/ScheduleImport'
 import BackupPanel from '@/components/BackupPanel'
+import NoticesAdmin from '@/components/admin/NoticesAdmin'
 import { useAuth } from '@/store/auth'
 
 const TABS: { id: string; label: string; hint: string; Icon: LucideIcon }[] = [
@@ -20,6 +21,7 @@ const TABS: { id: string; label: string; hint: string; Icon: LucideIcon }[] = [
   { id: 'mercado', label: 'Mercado e economia', hint: 'Abrir ou fechar o mercado, rendimento, taxas, valorização e pontuação', Icon: Store },
   { id: 'calendario', label: 'Calendário', hint: 'Importar os jogos da NBA (datas e horários)', Icon: CalendarDays },
   { id: 'jogadores', label: 'Jogadores', hint: 'Cadastrar, editar, ativar, transferir, importar e fotos', Icon: Users },
+  { id: 'avisos', label: 'Avisos', hint: 'Escrever avisos que aparecem no sininho de todos', Icon: Megaphone },
   { id: 'backup', label: 'Backup', hint: 'Baixar e restaurar tudo', Icon: DatabaseBackup },
 ]
 
@@ -56,7 +58,7 @@ export default function Admin() {
           </div>
         </div>
 
-        <nav aria-label="Seções do admin" className="mt-5 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <nav aria-label="Seções do admin" className="mt-5 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {TABS.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -96,6 +98,7 @@ export default function Admin() {
               <PlayersAdmin />
             </Block>
           )}
+          {tab === 'avisos' && <NoticesAdmin />}
           {tab === 'backup' && <BackupPanel />}
         </div>
       </main>

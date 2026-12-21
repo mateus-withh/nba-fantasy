@@ -16,6 +16,8 @@ import { useGames, useMarket } from '@/store/games'
 import { marketText } from '@/lib/market'
 import DayRecap from '@/components/DayRecap'
 import { useTheme } from '@/store/theme'
+import Notifications from '@/components/Notifications'
+import { useNotices } from '@/store/notices'
 
 const tab =
   'flex w-full flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted aria-[current=page]:text-fg'
@@ -56,6 +58,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           useTeams.getState().load(),
           useGames.getState().load(),
           useInjuries.getState().load(),
+          useNotices.getState().load(),
         ]),
       )
   }, [loadBids, loadRounds])
@@ -144,6 +147,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">admin</span>
               )}
             </span>
+            <Notifications />
             <button
               type="button"
               onClick={toggleTheme}
