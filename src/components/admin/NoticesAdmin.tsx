@@ -45,9 +45,20 @@ export default function NoticesAdmin() {
     setNewsMsg(null)
     const { data, error } = await supabase.functions.invoke('sync-news', { body: {} })
     setFetching(false)
-    if (error || (data as { error?: string } | null)?.error) {
-      const why = (data as { error?: string } | null)?.error ?? 'a função sync-news não respondeu (publique com: supabase functions deploy sync-news)'
-      setNewsMsg(`Não deu certo: ${why}`)
+    if (error || !(data as { ok?: boolean } | null)?.ok) {
+      let why = ''
+      const ctx = (error as { context?: Response } | null)?.context
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const body = await ctx.json()
+          why = body?.error ?? body?.message ?? ''
+        } catch {
+          why = ''
+        }
+        if (!why) why = `código ${ctx.status}${ctx.status === 404 ? ' (função não encontrada: publique a sync-news)' : ''}`
+      } else if (error) why = error.message
+      else if ((data as { error?: string } | null)?.error) why = String((data as { error: string }).error)
+      setNewsMsg(`Não deu certo. Motivo: ${why || 'desconhecido'}`)
       return
     }
     await load()
