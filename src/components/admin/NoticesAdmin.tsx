@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Newspaper, Trash2 } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
 import { useNotices } from '@/store/notices'
 import type { NoticeKind } from '@/store/notices'
 
@@ -17,6 +18,8 @@ export default function NoticesAdmin() {
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const [newsMsg, setNewsMsg] = useState<string | null>(null)
+  const [fetching, setFetching] = useState(false)
 
   useEffect(() => {
     void load()
@@ -35,6 +38,20 @@ export default function NoticesAdmin() {
     setTitle('')
     setBody('')
     setMsg('Aviso enviado. Todos veem no sininho.')
+  }
+
+  const fetchNews = async () => {
+    setFetching(true)
+    setNewsMsg(null)
+    const { data, error } = await supabase.functions.invoke('sync-news', { body: {} })
+    setFetching(false)
+    if (error || (data as { error?: string } | null)?.error) {
+      const why = (data as { error?: string } | null)?.error ?? 'a função sync-news não respondeu (publique com: supabase functions deploy sync-news)'
+      setNewsMsg(`Não deu certo: ${why}`)
+      return
+    }
+    await load()
+    setNewsMsg('Manchetes atualizadas.')
   }
 
   return (
@@ -66,6 +83,18 @@ export default function NoticesAdmin() {
           {msg && <span role="status" className="text-sm text-muted">{msg}</span>}
         </div>
       </form>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-line p-4">
+        <Newspaper size={18} aria-hidden className="text-accent" />
+        <span className="min-w-0 flex-1 text-sm">
+          <b>Notícias da liga</b>
+          <span className="block text-muted">Manchetes da ESPN entram sozinhas no sininho (com o link). Aqui você busca na hora.</span>
+        </span>
+        <button type="button" className="btn-ghost btn-sm" disabled={fetching} onClick={() => void fetchNews()}>
+          {fetching ? 'Buscando…' : 'Buscar agora'}
+        </button>
+        {newsMsg && <span role="status" className="w-full text-sm text-muted">{newsMsg}</span>}
+      </div>
 
       <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Já enviados</h3>
       {notices.length === 0 ? (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, HeartPulse, Megaphone, Newspaper, RefreshCw } from 'lucide-react'
+import { Bell, HeartPulse, Megaphone, Newspaper, RefreshCw, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '@/store/auth'
 import { useInjuries } from '@/store/injuries'
@@ -14,6 +14,8 @@ interface Item {
   title: string
   body: string | null
   at: string | null
+  url?: string | null
+  source?: string | null
 }
 
 const ICON: Record<Item['kind'], LucideIcon> = {
@@ -36,7 +38,7 @@ const stamp = (iso: string) => {
 
 export default function Notifications() {
   const me = useAuth((s) => s.session?.user.id)
-  const { notices, seen, updatedBuild, markSeen } = useNotices()
+  const { notices, seen, dismissed, updatedBuild, markSeen, dismiss } = useNotices()
   const injuries = useInjuries((s) => s.byPlayer)
   const players = usePlayers((s) => s.players)
   const slots = useRoster((s) => s.slots)
@@ -70,9 +72,13 @@ export default function Notifications() {
         at: new Date(Number(updatedBuild)).toISOString(),
       })
     }
-    for (const n of notices) list.push({ id: `n-${n.id}`, kind: n.kind, title: n.title, body: n.body, at: n.created_at })
-    return list
-  }, [slots, injuries, players, notices, updatedBuild, me])
+    let news = 0
+    for (const n of notices) {
+      if (n.kind === 'noticia' && ++news > 8) continue // só as 8 manchetes mais novas
+      list.push({ id: `n-${n.id}`, kind: n.kind, title: n.title, body: n.body, at: n.created_at, url: n.url, source: n.source })
+    }
+    return list.filter((i) => !dismissed.has(i.id))
+  }, [slots, injuries, players, notices, updatedBuild, me, dismissed])
 
   const unread = items.filter((i) => !seen.has(i.id)).length
 
@@ -122,9 +128,20 @@ export default function Notifications() {
           aria-label="Notificações"
           className="card absolute inset-x-3 top-full z-40 mt-2 max-h-[70vh] overflow-y-auto p-2 shadow-xl md:inset-x-auto md:right-0 md:w-[24rem]"
         >
-          <h2 className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Notificações</h2>
+          <div className="flex items-center justify-between px-3 pb-1 pt-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Notificações</h2>
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => dismiss(items.map((i) => i.id))}
+                className="text-xs font-semibold text-accent underline underline-offset-2"
+              >
+                Limpar todas
+              </button>
+            )}
+          </div>
           {items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted">Nada por aqui ainda. Avisos, atualizações e lesões do seu elenco aparecem neste sininho.</p>
+            <p className="px-3 py-6 text-center text-sm text-muted">Nada por aqui. Avisos, atualizações, lesões do seu elenco e notícias da liga aparecem neste sininho.</p>
           ) : (
             <ul>
               {items.map((i) => {
@@ -143,7 +160,20 @@ export default function Notifications() {
                       </span>
                       <b className="block text-sm font-semibold">{i.title}</b>
                       {i.body && <span className="block whitespace-pre-line text-sm text-muted">{i.body}</span>}
+                      {i.url && (
+                        <a href={i.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-xs font-semibold text-accent underline underline-offset-2">
+                          Ler na {i.source ?? 'fonte'} (em inglês)
+                        </a>
+                      )}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => dismiss([i.id])}
+                      aria-label={`Apagar a notificação: ${i.title}`}
+                      className="grid h-8 w-8 shrink-0 place-items-center self-start rounded-full text-muted hover:bg-raised hover:text-fg"
+                    >
+                      <X size={15} aria-hidden />
+                    </button>
                   </li>
                 )
               })}

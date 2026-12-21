@@ -8,10 +8,13 @@ export interface Notice {
   kind: NoticeKind
   title: string
   body: string | null
+  url?: string | null
+  source?: string | null
   created_at: string
 }
 
 const SEEN = 'notices-seen'
+const GONE = 'notices-dismissed'
 const BUILD = 'notices-build'
 const BUILD_NOTE = 'notices-build-note'
 
@@ -30,9 +33,9 @@ const write = (k: string, v: string) => {
   }
 }
 
-function loadSeen(): Set<string> {
+function loadSet(key: string): Set<string> {
   try {
-    return new Set(JSON.parse(read(SEEN) ?? '[]') as string[])
+    return new Set(JSON.parse(read(key) ?? '[]') as string[])
   } catch {
     return new Set()
   }
@@ -49,25 +52,32 @@ function detectUpdate(): string | null {
 interface NoticesState {
   notices: Notice[]
   seen: Set<string>
+  dismissed: Set<string>
   updatedBuild: string | null
   load: () => Promise<void>
   add: (n: { kind: NoticeKind; title: string; body: string }) => Promise<string | null>
   remove: (id: string) => Promise<string | null>
   markSeen: (ids: string[]) => void
+  dismiss: (ids: string[]) => void
 }
 
 export const useNotices = create<NoticesState>((set, get) => ({
   notices: [],
-  seen: loadSeen(),
+  seen: loadSet(SEEN),
+  dismissed: loadSet(GONE),
   updatedBuild: detectUpdate(),
 
   load: async () => {
-    const { data } = await supabase
+    const full = await supabase
       .from('notices')
-      .select('id, kind, title, body, created_at')
+      .select('id, kind, title, body, url, source, created_at')
       .order('created_at', { ascending: false })
-      .limit(50)
-    set({ notices: (data as Notice[] | null) ?? [] })
+      .limit(60)
+    // Sem a fase 24 ainda, as colunas de link não existem: cai para as básicas
+    const res = full.error
+      ? await supabase.from('notices').select('id, kind, title, body, created_at').order('created_at', { ascending: false }).limit(60)
+      : full
+    set({ notices: (res.data as Notice[] | null) ?? [] })
   },
 
   add: async ({ kind, title, body }) => {
@@ -89,5 +99,13 @@ export const useNotices = create<NoticesState>((set, get) => ({
     ids.forEach((i) => seen.add(i))
     write(SEEN, JSON.stringify([...seen].slice(-200)))
     set({ seen })
+  },
+
+  // Apagar do sininho só some para você, neste aparelho
+  dismiss: (ids) => {
+    const dismissed = new Set(get().dismissed)
+    ids.forEach((i) => dismissed.add(i))
+    write(GONE, JSON.stringify([...dismissed].slice(-400)))
+    set({ dismissed })
   },
 }))
