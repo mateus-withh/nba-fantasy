@@ -5,15 +5,20 @@ import Shell from '@/components/Shell'
 import BackLink from '@/components/BackLink'
 import TeamLogo from '@/components/TeamLogo'
 import { Photo } from '@/components/RosterDeck'
+import InjuryBadge, { injuryText } from '@/components/InjuryBadge'
 import { zonedTime } from '@/lib/market'
 import { hoops } from '@/lib/money'
 import { EXTRA_COLS } from '@/lib/shooting'
 import { splitName } from '@/lib/names'
+import { posLabel } from '@/lib/slots'
 import { supabase } from '@/lib/supabase'
 import { teamColor } from '@/lib/teamColors'
+import type { CSSProperties } from 'react'
 import { teamInfo } from '@/lib/teams'
 import { useAuth } from '@/store/auth'
 import { useGames } from '@/store/games'
+import { useInjuries } from '@/store/injuries'
+import { useMarketStats } from '@/store/marketStats'
 import { usePlayers } from '@/store/players'
 import { useRoster } from '@/store/roster'
 import type { Player } from '@/types'
@@ -52,6 +57,8 @@ function TeamRow({
   sum?: number
 }) {
   const box = useRef<HTMLUListElement>(null)
+  const injuries = useInjuries((s) => s.byPlayer)
+  const mstats = useMarketStats((s) => s.byPlayer)
   const [edge, setEdge] = useState({ left: false, right: false })
 
   const measure = () => {
@@ -106,55 +113,48 @@ function TeamRow({
               const l = lines.get(p.id)
               const [first, last] = splitName(p.name)
               const owner = ownerOf(p.id)
+              const injury = played ? undefined : injuries.get(p.id) // lesão de hoje só importa em jogo que ainda vem
+              const avg = mstats.get(p.id)?.avg
+              const style = { '--tc': teamColor(team) } as CSSProperties
               return (
                 <li key={p.id} className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[18.6%]">
-                  <Link
-                    to={`/jogadores/${p.id}`}
-                    className="block overflow-hidden rounded-2xl border border-line bg-raised/60 text-center hover:border-accent"
-                  >
-                    <span
-                      className="mx-auto mt-3 block h-20 w-20 overflow-hidden rounded-full border-[3px] bg-surface"
-                      style={{ borderColor: teamColor(team) }}
-                    >
-                      <span className="game-photo">
+                  <article className={`pcard ${p.active ? '' : 'is-off'}`} style={style}>
+                    <Link to={`/jogadores/${p.id}`} className="pcard-face" aria-label={`${p.name}: ver página do jogador`}>
+                      <span className="deck-bg" />
+                      <span className="deck-photo">
                         <Photo player={p} />
                       </span>
-                    </span>
-                    <span className="block px-2 pb-1 pt-1.5">
-                      <span className="block truncate text-[11px] text-muted">{first}</span>
-                      <span className="block truncate text-sm font-extrabold uppercase">{last}</span>
-                    </span>
-                    {l ? (
-                      <span className="mt-2 block border-t border-line px-2 py-2">
-                        <b className="num block text-2xl leading-none text-accent">{dec(l.fantasy)}</b>
-                        <span className="num mt-1 block text-[11px] text-muted">
-                          {l.points} pts · {l.rebounds} reb · {l.assists} ast
-                        </span>
-                        <span className="num block text-[11px] text-muted">
-                          {l.steals} stl · {l.blocks} blk · {l.turnovers} tov
-                        </span>
-                        {(l.minutes != null || l.fg3m != null) && (
-                          <span className="num block text-[11px] text-muted">
-                            {l.minutes != null ? `${dec(l.minutes, 0)} min` : ''}
-                            {l.minutes != null && l.fg3m != null ? ' · ' : ''}
-                            {l.fg3m != null ? `${l.fg3m} ${l.fg3m === 1 ? 'bola' : 'bolas'} de 3` : ''}
-                          </span>
-                        )}
+                      <span className="deck-slot pcard-pos">{posLabel(p)}</span>
+                      <InjuryBadge injury={injury} className="deck-inj" />
+                      <span className="deck-avg">
+                        <b>{l ? dec(l.fantasy) : avg == null ? '–' : dec(avg)}</b>
+                        <i>{l ? 'NO JOGO' : 'FANTASY/JOGO'}</i>
                       </span>
-                    ) : (
-                      <span className="mt-2 block border-t border-line px-2 py-2">
-                        <b className="num block text-base leading-none">{hoops(p.price)}</b>
-                        <span className="mt-1 block text-[11px] text-muted">Sem estatísticas ainda</span>
+                      <span className="pcard-info">
+                        <span className="pcard-first">{first}</span>
+                        <span className="pcard-last">{last}</span>
+                        <span className="pcard-price">
+                          <b>{hoops(p.price)}</b>
+                        </span>
+                        <span className="pcard-next">
+                          {l ? (
+                            <span className="num">
+                              {l.points} pts · {l.rebounds} reb · {l.assists} ast
+                            </span>
+                          ) : injury ? (
+                            <span className="min-w-0 truncate" title={injuryText(injury)}>
+                              {injury.detail ?? (injury.status === 'out' ? 'Fora' : 'Dúvida')}
+                            </span>
+                          ) : (
+                            <span>Sem estatísticas ainda</span>
+                          )}
+                        </span>
+                        <span className={`pcard-own ${owner === 'Livre' ? 'is-free' : owner === 'Você' ? 'is-me' : ''}`}>
+                          {!p.active ? 'Inativo' : owner === 'Livre' || owner === 'Você' ? owner : `Dono: ${owner}`}
+                        </span>
                       </span>
-                    )}
-                    <span
-                      className={`block px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${
-                        owner === 'Livre' ? 'text-up' : owner === 'Você' ? 'bg-accent text-accent-ink' : 'text-muted'
-                      }`}
-                    >
-                      {owner}
-                    </span>
-                  </Link>
+                    </Link>
+                  </article>
                 </li>
               )
             })}
@@ -195,11 +195,21 @@ export default function GameDetail() {
   const [owners, setOwners] = useState<Map<string, string>>(new Map())
   const [ready, setReady] = useState(false)
 
+  const loadMarketStats = useMarketStats((s) => s.load)
+  const marketLoaded = useMarketStats((s) => s.loaded)
+  const loadInjuries = useInjuries((s) => s.load)
+
   useEffect(() => {
     void loadGames()
     void loadPlayers()
     void loadRoster()
   }, [loadGames, loadPlayers, loadRoster])
+
+  useEffect(() => {
+    void loadInjuries()
+    if (!marketLoaded) void loadMarketStats()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const game = games.find((g) => g.id === id)
   const gameDate = game?.game_date
