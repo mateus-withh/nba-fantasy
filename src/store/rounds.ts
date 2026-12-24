@@ -26,6 +26,7 @@ interface RoundsState {
   loadAllScores: () => Promise<void>
   createRound: (input: { number: number; starts_on: string }) => Promise<string | null>
   saveGames: (date: string, rows: GameStat[]) => Promise<string | null>
+  saveDated: (rows: (GameStat & { game_date: string })[]) => Promise<string | null>
   deleteDay: (roundId: string, date: string) => Promise<string | null>
   closeRound: (id: string) => Promise<string | null>
   recalc: (id: string) => Promise<string | null>
@@ -80,10 +81,10 @@ export const useRounds = create<RoundsState>((set, get) => ({
     return null
   },
 
-  saveGames: async (date, rows) => {
-    const { error } = await supabase
-      .from('game_logs')
-      .upsert(rows.map((r) => ({ ...r, game_date: date })), { onConflict: 'player_id,game_date' })
+  saveGames: async (date, rows) => get().saveDated(rows.map((r) => ({ ...r, game_date: date }))),
+
+  saveDated: async (rows) => {
+    const { error } = await supabase.from('game_logs').upsert(rows, { onConflict: 'player_id,game_date' })
     if (error) return error.code === 'P0001' ? error.message : FAIL
     const id = get().ownersRound
     await Promise.all([get().load(), id ? get().loadRound(id) : Promise.resolve()])
