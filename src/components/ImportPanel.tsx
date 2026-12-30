@@ -3,8 +3,13 @@ import type { ChangeEvent } from 'react'
 import { usePlayers } from '@/store/players'
 import { parseImport } from '@/lib/importPlayers'
 
+const strip = (v: string) =>
+  v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.']/g, '').trim()
+
 export default function ImportPanel() {
   const importMany = usePlayers((s) => s.importMany)
+  const existing = usePlayers((s) => s.players)
+  const [onlyNew, setOnlyNew] = useState(true)
   const [text, setText] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [done, setDone] = useState<string | null>(null)
@@ -17,21 +22,26 @@ export default function ImportPanel() {
 
   async function run() {
     setDone(null)
-    const { rows, errors } = parseImport(text)
-    setErrors(errors)
-    if (errors.length || !rows.length) return
+    const parsed = parseImport(text)
+    setErrors(parsed.errors)
+    if (parsed.errors.length || !parsed.rows.length) return
+    // "Só novos": ignora quem já está no app (em qualquer time, pois pode ter sido trocado), sem mexer em preço/posição
+    const has = new Set(existing.map((p) => strip(p.name)))
+    const rows = onlyNew ? parsed.rows.filter((r) => !has.has(strip(r.name))) : parsed.rows
+    const skipped = parsed.rows.length - rows.length
+    if (!rows.length) return setDone(`Ninguém novo: os ${skipped} jogadores do arquivo já estão no app.`)
     setBusy(true)
     const err = await importMany(rows)
     setBusy(false)
     if (err) return setErrors([err])
-    setDone(`${rows.length} jogadores importados.`)
+    setDone(`${rows.length} jogadores importados${skipped ? ` (${skipped} já estavam no app e foram mantidos)` : ''}.`)
     setText('')
   }
 
   return (
     <div className="mt-3 space-y-3 text-sm">
       <p>
-        Cole JSON ou CSV com as colunas nome, time, posicao e preco (e posicao2, opcional, para quem joga em duas posições). Jogadores que já existem no mesmo time
+        Cole JSON ou CSV com as colunas nome, time, posicao e preco (e posicao2, opcional, para quem joga em duas posições). Com a caixa abaixo desmarcada, jogadores que já existem no mesmo time
         têm a posição e o preço atualizados.
       </p>
       <input type="file" accept=".csv,.json,.txt" onChange={onFile} />
@@ -42,6 +52,10 @@ export default function ImportPanel() {
         className="input font-mono text-xs"
         placeholder={'nome,time,posicao,preco\nNikola Jokic,DEN,C,11000'}
       />
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} />
+        Só adicionar quem ainda não está no app (não mexe em preço nem posição de quem já existe)
+      </label>
       <button
         onClick={() => void run()}
         disabled={busy}
