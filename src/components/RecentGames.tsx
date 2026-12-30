@@ -8,6 +8,17 @@ const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 export interface GameLine extends GameOwner {
   opp: string | null
   home: boolean
+  /** time pelo qual ele jogou naquele dia (pode ser diferente do atual, se foi trocado) */
+  team: string
+}
+
+/** Quem jogou contra `opp` naquela data (ou 1 dia antes/depois): é o time em que o jogador estava */
+function teamAgainst(games: Game[], date: string, opp: string, isHome: boolean | null | undefined, fallback: string): string {
+  for (const d of [date, addDays(date, 1), addDays(date, -1)]) {
+    const g = games.find((x) => x.game_date === d && (isHome == null ? x.home === opp || x.away === opp : isHome ? x.away === opp : x.home === opp))
+    if (g) return g.home === opp ? g.away : g.home
+  }
+  return fallback
 }
 
 /** Junta cada partida lançada com o adversário do calendário.
@@ -42,12 +53,15 @@ export function withOpponents(recent: GameOwner[], games: Game[], team: string):
     }
   }
   return recent.map((g) => {
-    if (saved(g)) return { ...g, opp: g.opponent ?? null, home: g.is_home ?? true }
+    if (saved(g)) {
+      return { ...g, opp: g.opponent ?? null, home: g.is_home ?? true, team: teamAgainst(games, g.game_date, g.opponent as string, g.is_home, team) }
+    }
     const match = found.get(g.game_log_id)
     return {
       ...g,
       opp: match ? (match.home === team ? match.away : match.home) : null,
       home: match ? match.home === team : true,
+      team,
     }
   })
 }
@@ -60,7 +74,6 @@ export function ownerLabel(g: GameOwner, me: string | undefined, names: Map<stri
 
 /** Placares grandes das últimas partidas (o número grande é o fantasy do jogo) */
 export function ScoreCards({
-  player,
   lines,
   me,
   names,
@@ -84,7 +97,7 @@ export function ScoreCards({
           key={g.game_log_id}
           className="relative grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-gradient-to-r from-fg/10 to-white/[0.03] px-4 py-2.5"
         >
-          <TeamLogo key={player.nba_team} abbr={player.nba_team} size={40} />
+          <TeamLogo key={g.team} abbr={g.team} size={40} />
           <div className="text-center">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
               {day(g.game_date)} · {g.opp ? `${g.home ? 'vs' : '@'} ${g.opp}` : 'jogo'} · {ownerLabel(g, me, names)}
@@ -105,7 +118,6 @@ export function ScoreCards({
 
 /** Tabela das últimas partidas, embaixo do herói */
 export function GameTable({
-  player,
   lines,
   me,
   names,
@@ -159,7 +171,7 @@ export function GameTable({
                 <td className="num rounded-l-xl px-3 py-2.5">{day(g.game_date)}</td>
                 <td className="px-3 py-2.5">
                   <span className="flex items-center gap-2">
-                    <TeamLogo key={player.nba_team} abbr={player.nba_team} size={22} />
+                    <TeamLogo key={g.team} abbr={g.team} size={22} />
                     <span className="text-xs text-muted">{g.home ? 'vs' : '@'}</span>
                     {g.opp ? (
                       <>
